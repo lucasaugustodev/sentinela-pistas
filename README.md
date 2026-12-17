@@ -2,7 +2,9 @@
 
 Jogo de ciência cidadã: o jogador olha recortes Sentinel-2 da Amazônia e diz se há uma pista de pouso. Um modelo de detecção faz a varredura e aponta candidatas; o jogador filtra os alarmes falsos. Pistas confirmadas longe do cadastro da ANAC são suspeitas de clandestinas.
 
-Pesquisa de dados em `docs/pesquisa-dados.md`.
+**Jogar:** https://lucasaugustodev.github.io/sentinela-pistas/ (GitHub Pages, estático, progresso salvo no navegador via localStorage).
+
+Pesquisa de dados em `docs/pesquisa-dados.md`. Proposta de gamificação em `docs/gamificacao.md`.
 
 ## Estrutura
 

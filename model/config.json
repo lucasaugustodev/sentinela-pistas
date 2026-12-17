@@ -1,0 +1,38 @@
+{
+  "model": "SpikingCNN",
+  "framework": "PyTorch + snnTorch 1.0",
+  "in_channels": 4,
+  "bands": [
+    "B02",
+    "B03",
+    "B04",
+    "B08"
+  ],
+  "product": "Sentinel-2 L2A, processing baseline >= 04.00",
+  "chip_size_px": 128,
+  "resolution_m": 10,
+  "normalization": "x = clip((DN - 1000) / 10000, 0, 1)",
+  "T": 4,
+  "beta_init": 0.95,
+  "learnable_beta_threshold": true,
+  "threshold": 0.32,
+  "threshold_selected_on": "validation split (max F1)",
+  "epoch": 43,
+  "n_params": 1173777,
+  "train_args": {
+    "model": "snn",
+    "epochs": 60,
+    "batch_size": 64,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "T": 4,
+    "beta": 0.95,
+    "patience": 15,
+    "workers": 6,
+    "no_amp": true,
+    "no_wandb": false,
+    "resume": true,
+    "learnable": true,
+    "tag": "v2"
+  }
+}

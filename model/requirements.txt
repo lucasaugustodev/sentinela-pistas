@@ -1,0 +1,8 @@
+# inferência (predict.py)
+torch>=2.6
+snntorch>=0.9
+numpy
+safetensors
+# opcional: ler recortes GeoTIFF
+# rasterio>=1.3.10
+# pipeline completo (rótulos, chips, treino, avaliação): pip install -e .

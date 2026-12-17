@@ -1,0 +1,11 @@
+.venv/
+node_modules/
+pipeline/chips/
+pipeline/*.png
+pipeline/build.log
+model/.cache/
+model/data/
+codex-runs/*.log
+codex-runs/_check.js
+__pycache__/
+*.pyc

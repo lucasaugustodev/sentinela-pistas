@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrulha de Pistas · Painel de consenso</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--ground:#0C1816;--surface:#16302B;--line:#2A4D46;--ink:#E8F0EB;--muted:#8FA79F;--accent:#F2A93B;--ok:#5BC17A;--bad:#E0564F;--model:#4FB8C4;--mono:"IBM Plex Mono",monospace;--display:"Bricolage Grotesque",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;line-height:1.5}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 18px 60px}
+h1{font-family:var(--display);font-weight:800;font-size:30px;letter-spacing:-.02em;margin:0 0 4px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+p{color:var(--muted);max-width:70ch}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+@media (max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.stat b{display:block;font-family:var(--display);font-size:28px;font-weight:800;line-height:1}
+.stat span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.btn{border:none;border-radius:8px;padding:10px 16px;font-family:var(--display);font-weight:800;background:var(--accent);color:#1A1206;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:12px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-size:10.5px;background:var(--surface)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid currentColor}
+.pista_provavel{color:var(--ok)}.descartada{color:var(--bad)}.em_revisao{color:var(--model)}
+.thumb{width:56px;height:56px;border-radius:6px;object-fit:cover;display:block;background:#000}
+.bar{height:6px;background:var(--line);border-radius:3px;width:120px;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:3px}
+.err{color:var(--bad);font-family:var(--mono)}
+.fine{font-size:12px;color:var(--muted)}
+input{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-width:320px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Patrulha de Pistas · painel público</div>
+  <h1>Consenso das candidatas a pista de pouso</h1>
+  <p>Cada linha é uma janela de 1,28 km onde o radar (rede neural sobre Sentinel-2) disparou e não existe pista conhecida num raio de 1 km. Os jogadores votam; o voto é ponderado pela precisão de cada um nos recortes de controle. Uma candidata vira <b class="pista_provavel">pista provável</b> com 3 ou mais votos e 70% ou mais do peso dizendo "pista". Isso é triagem para verificação, não prova de ilegalidade.</p>
+  <div class="tools">
+    <a class="btn" id="csv" href="#" download>Baixar CSV para o órgão</a>
+    <a class="btn ghost" href="./">Voltar ao jogo</a>
+    <span class="fine">API: <input id="api" placeholder="https://.../pistas-api"> <button class="btn ghost" id="go">usar</button></span>
+  </div>
+  <div class="stats"><div class="stat"><b id="s-votes">—</b><span>votos</span></div><div class="stat"><b id="s-players">—</b><span>patrulheiros</span></div><div class="stat"><b id="s-prov">—</b><span>pistas prováveis</span></div><div class="stat"><b id="s-rev">—</b><span>em revisão</span></div></div>
+  <div class="tbl"><table><thead><tr><th>recorte</th><th>janela</th><th>lat, lon</th><th>cena Sentinel-2</th><th>radar</th><th>pista</th><th>não</th><th>não sei</th><th>share ponderado</th><th>consenso</th><th>mira média</th></tr></thead><tbody id="rows"><tr><td colspan="11">carregando…</td></tr></tbody></table></div>
+  <p class="fine" id="msg"></p>
+  <h1 style="font-size:22px;margin-top:30px">Ranking</h1>
+  <div class="tbl"><table><thead><tr><th>#</th><th>patrulheiro</th><th>pontos</th><th>precisão</th><th>votos</th><th>candidatas</th><th>miras certeiras</th></tr></thead><tbody id="rank"><tr><td colspan="7">carregando…</td></tr></tbody></table></div>
+</div>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const API = q.get('api') || localStorage.getItem('pistas-api') || 'https://prozac-planned-furniture-interactive.trycloudflare.com';
+  $('api').value = API; $('go').onclick = () => { localStorage.setItem('pistas-api', $('api').value.trim()); location.search = '?api=' + encodeURIComponent($('api').value.trim()); };
+  if (!API) { $('msg').textContent = 'Informe a URL da API acima.'; return; }
+  $('csv').href = API + '/v1/export.csv';
+  try {
+    const [c, s, r] = await Promise.all([fetch(API + '/v1/consensus').then(x => x.json()), fetch(API + '/v1/stats').then(x => x.json()), fetch(API + '/v1/leaderboard?limit=50').then(x => x.json())]);
+    $('s-votes').textContent = s.votes; $('s-players').textContent = s.players; $('s-prov').textContent = s.consensus.pista_provavel || 0; $('s-rev').textContent = s.consensus.em_revisao || 0;
+    const lbl = { pista_provavel: 'pista provável', descartada: 'descartada', em_revisao: 'em revisão' };
+    $('rows').innerHTML = c.candidates.map(x => `<tr><td><img class="thumb" src="img/${x.tile_id}_after.jpg" alt=""></td><td>${x.tile_id}</td><td>${x.lat.toFixed(4)}, ${x.lon.toFixed(4)}</td><td>${x.scene}<br><span class="fine">${x.date}</span></td><td class="n">${x.radar_prob.toFixed(2)}</td><td class="n">${x.yes}</td><td class="n">${x.no}</td><td class="n">${x.skip}</td><td>${x.weighted_yes_share === null ? '—' : `<div class="bar"><i style="width:${x.weighted_yes_share*100}%"></i></div> ${Math.round(x.weighted_yes_share*100)}%`}</td><td><span class="pill ${x.consensus}">${lbl[x.consensus]}</span></td><td>${x.aim ? `${x.aim.n}× · ${x.aim.lat}, ${x.aim.lon}` : '—'}</td></tr>`).join('') || '<tr><td colspan="11">sem candidatas</td></tr>';
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    $('rank').innerHTML = r.top.map(p => `<tr><td class="n">${p.rank}</td><td>${esc(p.codename)}</td><td class="n">${p.points}</td><td class="n">${p.precision === null ? '—' : Math.round(p.precision*100)+'%'}</td><td class="n">${p.votes}</td><td class="n">${p.cand}</td><td class="n">${p.aims}</td></tr>`).join('') || '<tr><td colspan="7">ninguém votou ainda</td></tr>';
+    $('msg').textContent = `Consenso exige ${c.min_votes} votos; limiares ${c.thresholds[0]} (descartada) e ${c.thresholds[1]} (pista provável). Atualizado agora.`;
+  } catch (e) { $('msg').innerHTML = `<span class="err">Não consegui falar com a API em ${API}: ${e.message}</span>`; $('rows').innerHTML = ''; $('rank').innerHTML = ''; }
+})();
+</script>
+</body>
+</html>

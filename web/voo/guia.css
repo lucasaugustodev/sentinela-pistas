@@ -27,7 +27,6 @@ body[data-signal=idle] #sky:active{cursor:grabbing}
 #pin i{background:#ffcf4c26}
 #pin:after{background:linear-gradient(var(--gold),#ffe88c30)}
 #pin:active{transform:translate(-50%,-100%)}
-#pin:enabled{pointer-events:auto;cursor:pointer}
 #tutorial{
  position:fixed;z-index:3;top:92px;left:50%;transform:translateX(-50%);
  width:min(372px,calc(100vw - 32px));padding:14px 18px 16px;border-radius:19px;
@@ -41,16 +40,21 @@ body[data-signal=idle] #sky:active{cursor:grabbing}
 #stepLabel{color:var(--aqua);letter-spacing:1.7px}
 #skipTutor{margin-left:auto;padding:6px 9px;background:#ffffff0e;color:#fff5d6;font-weight:600;font-size:12px;border-radius:10px}
 #skipTutor:hover{background:#ffffff25}
-body[data-signal=ready] #action{
- background:#ffce4e;animation:receive 1.8s ease-out infinite
-}
-body[data-signal=ready] #pin i{background:#ffcf4c94;box-shadow:0 0 0 6px #fff4b433,0 0 25px #ffd751ac}
-body[data-signal=ready] #pin span{background:#fff5d5}
-body[data-signal=ready] #touch,body[data-signal=ready] #auto{visibility:hidden}
-body[data-signal=ready] #task{color:#ffdc77}
-body[data-signal=ready] #guide{color:#fff9e4}
-@keyframes receive{0%{box-shadow:0 4px 0 #bb8016,0 0 0 0 #ffdb63bf}70%,100%{box-shadow:0 4px 0 #bb8016,0 0 0 15px #ffdb6300}}
-@media(prefers-reduced-motion:reduce){body[data-signal=ready] #action{animation:none;outline:3px solid #ffedae;outline-offset:4px}}
+#goal{background:#042f2def;border:1px solid #ffffff35;box-shadow:0 5px 18px #00291625;padding:11px 12px 12px}
+#goal #progress{margin-top:6px}
+#photos{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ffcf50;border:1px solid #ffe28a;
+ border-radius:11px;color:#063d32;font-size:15px;padding:8px 10px 8px 13px;min-height:44px;margin-top:10px}
+#photos:enabled:hover{background:#ffde79}
+#photos:disabled{cursor:default;color:#dcf4e9;background:#ffffff0e;border-color:#ffffff20}
+#photoCount{background:#074332;color:#fff3c8;border-radius:16px;min-width:24px;line-height:24px;text-align:center;font-size:14px}
+#photos:disabled #photoCount{background:#ffffff1f;color:inherit}
+#unlocked,#tutorial.unlocked{background:#073e34f5;color:#a3ffd5;border:1px solid #97ffcd88;box-shadow:0 5px 15px #02282025}
+#unlocked{position:absolute;top:calc(100% + 6px);left:0;white-space:nowrap;padding:6px 11px;border-radius:12px;font-size:13px;font-weight:700}
+#unlocked:before{content:'✓ ';color:#66e8aa}
+#tutorial.unlocked{top:235px;left:22px;transform:none;width:210px;padding:10px 13px;border-radius:14px}
+#tutorial.unlocked .row,#tutorial.unlocked strong{display:none}
+#tutorial.unlocked p{font-size:14px;margin:0;color:inherit}
+@media(max-width:1050px){#tutorial.unlocked{top:203px}}
 @media(pointer:coarse),(max-width:850px){
  #shortcut{display:none}
  #tutorial{top:151px;width:min(340px,calc(100vw - 28px));padding:10px 14px 13px;border-radius:16px}
@@ -68,7 +72,14 @@ body[data-signal=ready] #guide{color:#fff9e4}
  #pin i{width:19px;height:19px;margin-top:7px;border-width:3px}
  #pin:after{height:17px}
  #nav select{width:93px;max-width:93px;font-size:12px;padding-left:7px}
- body[data-signal=ready] #tools{visibility:hidden}
+ #goal{padding:6px 8px 8px}
+ #goal small{font-size:10px}
+ #goal #progress{height:3px;margin-top:3px}
+ #photos{padding:6px 7px;min-height:40px;font-size:12px;gap:6px;margin-top:6px;border-radius:9px}
+ #photoCount{font-size:12px;min-width:20px;line-height:20px}
+ #unlocked{font-size:11px;padding:5px 8px}
+ #tutorial.unlocked{left:12px;top:168px;width:150px;padding:7px 9px;border-radius:10px}
+ #tutorial.unlocked p{font-size:12px}
 }
 @media(max-width:470px){
  #tutorial{top:183px}
@@ -82,7 +93,7 @@ body[data-signal=ready] #guide{color:#fff9e4}
  #dial{top:74px}
 }
 @media(max-height:735px) and (orientation:portrait){
- #tutorial{top:154px;padding:9px 12px 11px}
+ #tutorial{top:162px;padding:9px 12px 11px}
  #tutorial strong{font-size:16px}
  #tutorial p{font-size:13px}
  #map{height:62px;width:70px}
@@ -93,8 +104,11 @@ body[data-signal=ready] #guide{color:#fff9e4}
  #touch{bottom:79px}
 }
 @media(max-height:635px) and (orientation:portrait){
- #tutorial{top:95px}
- #mapBox,#goal{display:none}
+ #tutorial{top:116px}
+ #mapBox,#goal #count,#goal #progress{display:none}
+ #goal{top:66px;padding:0;border:0;border-radius:9px}
+ #photos{margin-top:0}
+ #tutorial.unlocked{top:113px}
  #dial{top:66px}
  #guide{display:none}
  #main{bottom:144px}
@@ -104,6 +118,8 @@ body[data-signal=ready] #guide{color:#fff9e4}
  #touch{bottom:72px}
 }
 @media(max-height:600px) and (orientation:landscape){
+ #goal{top:72px}
+ #tutorial.unlocked{top:165px}
  #tutorial{top:8px;padding:8px 12px;width:min(310px,42vw);border-radius:13px;left:45%}
  #tutorial .row{margin:0}
  #tutorial p{font-size:12px;margin-top:3px}
@@ -122,6 +138,10 @@ body[data-signal=ready] #guide{color:#fff9e4}
  #stats b{font-size:14px}
 }
 @media(max-width:675px) and (orientation:landscape){
+ #goal{top:68px}
+ #goal #count,#goal #progress{display:none}
+ #photos{margin-top:0}
+ #tutorial.unlocked{top:130px}
  #nav{gap:2px}
  #nav button{padding:7px 4px;min-width:27px}
  #stats div:nth-child(3){display:none}

@@ -6,9 +6,11 @@ Jogo de ciência cidadã: o jogador olha recortes Sentinel-2 da Amazônia e diz 
 
 A abertura apresenta a proposta da patrulha. **Começar missão** mostra como os votos ajudam na revisão e permite experimentar as camadas de uma imagem de treino. **Já sei jogar** leva direto ao avião. Se já houver uma partida salva, escolha **Continuar voo**.
 
-O primeiro voo tem um guia de três passos. O menu **?** permite rever a introdução ou o tutorial. O piloto automático segue o losango. Na área de recepção, o voo pausa até você tocar no marcador ou em **Analisar imagem**. As setas permitem pilotar e **Rota** retoma o piloto automático.
+O primeiro voo tem um guia de três passos. O menu **?** permite rever a introdução ou o tutorial. As setas permitem pilotar e **Rota** retoma o piloto automático. Sobrevoe um círculo amarelo no cenário ou no minimapa. O círculo fica verde e libera uma área para revisão. O avião continua voando.
 
-Os pontos de rádio pertencem à simulação sobre dois cenários do Tapajós. Eles entregam fotos reais de diferentes locais da Amazônia. A identificação, as coordenadas e os votos sempre se referem ao recorte Sentinel-2 original. Os dois treinos ficam no navegador. Nas seis missões seguintes, o jogo tenta enviar as análises à API do painel.
+O contador de **Dar veredito** mostra quantas áreas aguardam revisão. Toque nesse botão para pausar e avaliar as fotos na ordem em que foram liberadas. Após votar, você pode revisar outra área disponível ou voltar ao voo. Sair da foto sem votar mantém a área na fila.
+
+Os círculos pertencem à simulação sobre dois cenários do Tapajós. Cada um libera uma foto real de um local da Amazônia, que pode ser diferente do terreno sobrevoado. A identificação, as coordenadas e os votos sempre se referem ao recorte Sentinel-2 original. Os dois treinos ficam no navegador. Nas seis missões seguintes, o jogo tenta enviar as análises à API do painel.
 
 Cada navegador começa a versão de voo do zero. O progresso novo fica em `patrulha-voo-v1` e o guia em `patrulha-guia-voo-v1`. O jogador e a fila de votos pendentes continuam disponíveis. Reiniciar o voo só reposiciona o avião. Para zerar a partida, use o Diário durante uma análise.
 

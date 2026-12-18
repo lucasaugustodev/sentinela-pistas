@@ -206,15 +206,70 @@ export function createSurface(atlas,field,soilMap,[crowns,waves,groundCover,cano
  groundCover.anisotropy=4
  const uniforms={patchCenter:{value:new T.Vector2(1e6,1e6)},shadowPatch:{value:null},groundCover:{value:groundCover},soilMap:{value:soilMap},canopyAtlas:{value:canopyAtlas},atlas:{value:atlas},field:{value:field},crowns:{value:crowns},waves:{value:waves},elevation:{value:elevation},clockTime:{value:0},center:{value:new T.Vector2()}}
  const mesh=new T.Mesh(rings(),new T.ShaderMaterial({uniforms,vertexShader,fragmentShader}))
- mesh.frustumCulled=false
+ const next=surveyArea(elevation,0xffce43),last=surveyArea(elevation,0x5effab)
+ mesh.add(next,last)
+ mesh.setZones=(target,radius,crossed,fade)=>{
+  next.place(target,radius,1)
+  last.place(crossed,radius,Math.min(1,fade*2))
+ }
  mesh.advance=(renderer,x,z,dt)=>{
   uniforms.center.value.set(x,z)
   uniforms.clockTime.value+=dt
   overstory.updatePatch(renderer,x,z)
  }
  const overstory=emergents(uniforms);mesh.add(overstory)
- mesh.release=()=>{overstory.disposePatch();overstory.geometry.dispose();overstory.material.dispose();mesh.geometry.dispose();mesh.material.dispose();for(const t of [atlas,field,soilMap,elevation])t.dispose()}
+ mesh.release=()=>{next.release();last.release();overstory.disposePatch();overstory.geometry.dispose();overstory.material.dispose();mesh.geometry.dispose();mesh.material.dispose();for(const t of [atlas,field,soilMap,elevation])t.dispose()}
  return mesh
+}
+// One translucent boundary above the canopy follows the same height map as
+// the terrain. Drawing it after the trees avoids broken arcs between crowns.
+function surveyArea(elevation,color){
+ const uniforms={elevation:{value:elevation},zone:{value:new T.Vector3()},opacity:{value:1},
+  ink:{value:new T.Color(color).convertLinearToSRGB()}}
+ const material=new T.ShaderMaterial({
+  uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+  vertexShader:`
+   uniform sampler2D elevation;
+   uniform vec3 zone;
+   varying vec2 delta;
+   void main(){
+    delta=position.xy*(zone.z+32.);
+    vec2 p=zone.xy+delta;
+    // Smooth out individual 30 m DEM samples without flattening ridges.
+    vec2 uv0=p*vec2(.00005,-.00005)+.5;
+    float sum=0.;
+    for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){
+     float w=float((3-abs(i))*(3-abs(j)));
+     sum+=w*textureLod(elevation,uv0+vec2(i,j)/667.,0.).r;
+    }
+    float h=sum*(500./81.)-60.;
+    gl_Position=projectionMatrix*viewMatrix*vec4(p.x,h+23.,p.y,1.);
+   }`,
+  fragmentShader:`
+   uniform vec3 zone,ink;
+   uniform float opacity;
+   varying vec2 delta;
+   void main(){
+    float edge=length(delta)-zone.z;
+    float aa=clamp(fwidth(edge),.75,15.);
+    float width=max(3.,aa*.95);
+    float rim=1.-smoothstep(width-aa*.5,width+aa*.5,abs(edge));
+    float glow=1.-smoothstep(0.,24.,abs(edge));
+    float wash=1.-smoothstep(-26.,5.,edge);
+    gl_FragColor=vec4(ink,opacity*(.065*wash+.19*glow+.68*rim));
+   }`
+ })
+ const area=new T.Mesh(new T.PlaneGeometry(2,2,40,40),material)
+ area.frustumCulled=false;area.renderOrder=1
+ area.place=(point,radius,opacity)=>{
+  area.visible=!!point&&opacity>0
+  if(area.visible){
+   uniforms.zone.value.set(point[0],point[1],radius)
+   uniforms.opacity.value=opacity
+  }
+ }
+ area.release=()=>{area.geometry.dispose();material.dispose()}
+ return area
 }
 // An upper layer of irregular, lit tree crowns. Cells are anchored in map
 // coordinates, with their density controlled by the Sentinel vegetation mask.

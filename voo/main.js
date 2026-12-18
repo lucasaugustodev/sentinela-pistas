@@ -51,8 +51,7 @@ for(let i=0;i<52;i++){
 const {plane,animate}=createAircraft(sun)
 scene.add(plane)
 
-// Flight beacons deliver a remote Sentinel image. Their coordinates belong
-// only to this simulation and are never submitted as the location of a vote.
+// Flight zones are simulated. Only the original Sentinel tile identifies a vote.
 const regions={
  rio:{title:'Jacareacanga',spawn:[4310,8270],course:-.615,alt:193},
  area:{title:'Tapajós Norte',spawn:[-750,6150],course:.52,alt:235}
@@ -60,9 +59,12 @@ const regions={
 const loader=new T.TextureLoader(),keys=new Set(),focus=new V(),frame=$('analysis')
 const tutorialKey='patrulha-guia-voo-v1',range=335
 let mode='rio',region,ground,heights,flight,loaded=false,ready=false,loading=0,visuals,failed=false
-let mission=null,guide=true,signal=false,reviewing=false,returnToFlight=false
+let mission=null,guide=true,reviewing=false,returnToFlight=false,resumeReview=false
 let started=false,run=false,auto=true,cam=0,warp=1,trip=0
 let x,z,alt,heading,bank,pitch,speed,fuel,bearing,dist,target
+let crossed=null,fade=0
+const area=n=>'Área '+String(n).padStart(2,'0')
+const hasTarget=()=>mission.received<mission.total
 try{guide=localStorage.getItem(tutorialKey)!=='1'}catch{}
 function blocked(){return !$('abertura').hidden||reviewing||$('instructions').open}
 function notice(text,ms=2600){
@@ -78,7 +80,7 @@ function height(x,z){
 function error(message){
  ready=run=false;failed=true
  $('action').disabled=false;$('action').textContent='Tentar novamente'
- $('task').textContent='Falha ao carregar';$('guide').textContent=message
+ $('task').hidden=false;$('photos').hidden=true;$('task').textContent='Falha ao carregar';$('guide').textContent=message
 }
 async function load(m){
  const ticket=++loading
@@ -129,57 +131,60 @@ function route(first=false){
 }
 function reset(){
  if(!ready)return
- keys.clear()
+ keys.clear();clearTimeout(tutorial.timer);$('unlocked').hidden=true
  orbit.yaw=.70;orbit.elevation=.39;orbit.mix=1;orbit.drag=null
  ;[x,z]=region.spawn
  trip=0;warp=1;fuel=100;alt=region.alt;speed=82;cam=bank=pitch=0
- started=signal=run=false;auto=true;heading=region.course
+ started=run=false;auto=true;heading=region.course;crossed=null;fade=0
  route(true);updateUI();view(1);notice('')
 }
 function label(el,text){if(el.textContent!==text)el.textContent=text}
 function tutorial(){
- const box=$('tutorial'),stage=signal?2:started?1:0
- box.hidden=!guide||!ready||!mission.id||blocked()||(started&&!run&&!signal)
+ const box=$('tutorial'),stage=trip?2:started?1:0
+ box.hidden=!guide||!ready||!hasTarget()||blocked()||(started&&!run)
  if(box.hidden)return
- const touch=matchMedia('(pointer:coarse)').matches
- const verb=touch?'Toque':'Clique'
+ box.classList.toggle('unlocked',stage===2)
+ const verb=matchMedia('(pointer:coarse)').matches?'Toque':'Clique'
  const steps=[
-  ['Encontre pistas de pouso',verb+' em “Iniciar voo”. O piloto automático leva você ao primeiro sinal.'],
-  ['Siga o losango amarelo',auto?'O voo pausa no sinal. Você vai receber uma foto real de satélite.':'Use as setas para voar ou toque em Rota para seguir o sinal.'],
-  ['A foto chegou!',verb+' em “Analisar imagem” e diga se vê uma pista de pouso.']
+  ['Encontre pistas de pouso',verb+' em “Iniciar voo”. O piloto automático leva você à primeira área.'],
+  ['Sobrevoe o círculo amarelo',auto?'Ao entrar na área, você libera uma foto de satélite e segue voando.':'Use as setas para pilotar ou toque em Rota para voltar ao piloto automático.'],
+  ['Área liberada',verb+' em “Dar veredito” quando quiser analisar a foto.']
  ]
  label($('stepNo'),String(stage+1))
  label($('stepLabel'),'PRIMEIRO VOO  ·  '+(stage+1)+' DE 3')
  label($('tipTitle'),steps[stage][0]);label($('tipBody'),steps[stage][1])
 }
 function dismiss(){
+ clearTimeout(tutorial.timer)
  guide=false;$('tutorial').hidden=true
  try{localStorage.setItem(tutorialKey,'1')}catch{}
 }
 function updateUI(){
  dirty=true
  const complete=!mission.id
- document.body.dataset.signal=signal?'ready':run?'flying':started?'paused':'idle'
+ document.body.dataset.signal=run?'flying':started?'paused':'idle'
  $('count').textContent=complete?'PATRULHA':(mission.mission?'MISSÃO '+mission.mission:'TREINO')+' · '+mission.step+'/'+mission.count
- $('task').textContent=complete?'Concluída':signal?'Foto recebida':run?'Em patrulha':started?'Voo pausado':'Sinal de rádio'
+ $('task').hidden=!complete
+ $('task').textContent=complete?'Concluída':''
+ $('photos').hidden=complete
+ $('photos').disabled=!mission.pending
+ label($('photoCount'),String(mission.pending))
+ $('photos').ariaLabel=mission.pending?'Dar veredito · '+area(mission.index+1)+' · '+mission.pending+' na fila':'Sobrevoe uma área para dar seu veredito'
  $('progress').style.setProperty('--progress',(complete?100:100*(mission.step-1)/mission.count)+'%')
  $('xp').textContent=mission.xp
  $('auto').classList.toggle('active',auto);$('auto').textContent=auto?'Rota ✓':'Rota'
  $('auto').setAttribute('aria-pressed',auto)
  $('pause').textContent=run?'Ⅱ':'▶';$('pause').ariaLabel=run?'Pausar':'Iniciar voo'
- for(const id of ['pause','auto','warp'])$(id).disabled=signal||complete
+ for(const id of ['pause','auto','warp'])$(id).disabled=complete
  $('warp').textContent=warp+'×'
- $('pin').disabled=!signal
- $('pin').ariaLabel=signal?'Analisar imagem recebida':'Ponto de sinal'
- $('action').textContent=complete?'Ver resultado':signal?'Analisar imagem →':!started?(mission.index?'Continuar voo →':'Iniciar voo →'):!run?'Retomar voo':!auto?'Voltar à rota':warp===1?'Acelerar 3×':'Velocidade 1×'
- const touch=matchMedia('(pointer:coarse)').matches
- label($('guide'),complete?'Todos os recortes analisados':signal?(guide?'Voo pausado · sem limite de tempo':touch?'Toque para abrir a foto do satélite':'Foto de satélite disponível · clique ou use Enter'):
-  !started?(gl&&cam===0?'Arraste para ver o avião':'Siga o losango amarelo'):!run?'Voo pausado':
-  auto?'Piloto automático · seguindo o sinal':'Voo livre · siga o losango amarelo')
+ $('action').textContent=complete?'Ver resultado':!started?(mission.index||mission.pending?'Continuar voo →':'Iniciar voo →'):!run?'Retomar voo':!auto?'Voltar à rota':warp===1?'Acelerar 3×':'Velocidade 1×'
+ label($('guide'),complete?'Todos os recortes analisados':
+  !started?(gl&&cam===0?'Arraste para ver o avião':'Sobrevoe a área amarela'):!run?'Voo pausado':
+  !hasTarget()?'Todas as áreas liberadas':auto?'Piloto automático · seguindo a rota':'Voo livre · sobrevoe o círculo amarelo')
  tutorial()
 }
 function start(){
- if(!ready||blocked()||signal||!mission.id)return
+ if(!ready||blocked()||!mission.id)return
  if(fuel<=0)reset()
  if(sound)enableAudio()
  started=run=true;updateUI()
@@ -188,17 +193,29 @@ function pause(){
  if(run){run=false;keys.clear();updateUI()}
 }
 function toggle(){if(run)pause();else start()}
-function autopilot(){if(ready&&!signal){auto=!auto;updateUI()}}
-function accelerate(){if(ready&&!signal){warp=warp===1?3:1;updateUI()}}
+function autopilot(){if(ready&&mission.id){auto=!auto;updateUI()}}
+function accelerate(){if(ready&&mission.id){warp=warp===1?3:1;updateUI()}}
 function receive(){
- // Stop on entry for both manual and automatic flight. Nothing opens or
- // expires until the player chooses to inspect this photo.
- signal=true;run=false;keys.clear();notice('');orbit.mix=0;updateUI()
+ // The route advances on entry, even if the pilot saves every verdict for later.
+ const unlock=hasTarget()
+ if(unlock){
+  crossed=target;fade=1
+  mission=frame.contentWindow.receberFoto()
+ }
+ trip++;route()
+ if(!unlock)return
+ updateUI()
+ const hint=$('unlocked')
+ hint.textContent=area(mission.received)+' liberada'
+ hint.hidden=guide
+ clearTimeout(receive.timer)
+ receive.timer=setTimeout(()=>hint.hidden=true,2100)
+ if(guide&&trip===1)tutorial.timer=setTimeout(dismiss,5200)
  if(sound&&ctx){
   const tone=ctx.createOscillator(),env=ctx.createGain(),now=ctx.currentTime
   tone.connect(env);env.connect(ctx.destination)
   tone.frequency.setValueAtTime(680,now);tone.frequency.setValueAtTime(970,now+.105)
-  env.gain.setValueAtTime(.032,now);env.gain.exponentialRampToValueAtTime(.0001,now+.43)
+  env.gain.setValueAtTime(.022,now);env.gain.exponentialRampToValueAtTime(.0001,now+.43)
   tone.start(now);tone.stop(now+.44)
  }
 }
@@ -217,6 +234,7 @@ function simulate(dt){
   if(!auto)notice('Limite do setor · voltando à rota')
   keys.clear();if(!auto){auto=true;updateUI()}
  }
+ fade=Math.max(0,fade-dt/3)
  fuel=Math.max(0,fuel-dt*.105)
  angles()
  if(dist<=range)receive()
@@ -289,26 +307,55 @@ function hud(){
  const a=target,angle=bearing-heading,pin=$('pin')
  focus.set(a[0],height(a[0],a[1])+26,a[1]).project(camera)
  const visible=gl&&focus.z<1&&focus.z>-1&&Math.abs(focus.x)<.88&&Math.abs(focus.y)<.82
- pin.hidden=!started||(!run&&!signal)||!mission.id||orbit.mix>.42
- // Keep the actionable marker clear of the tail, the guide and the map.
- const guided=!$('tutorial').hidden
- const bottom=signal?(guided?43:40):guided?43:46
- const belowGuide=guided?100*($('tutorial').getBoundingClientRect().bottom+pin.offsetHeight+13)/innerHeight:0
- pin.style.left=(signal?50:visible?clamp(50+focus.x*50,16,84):!gl?50:Math.sin(angle)>0?82:18)+'%'
- const markerY=signal?bottom:visible?clamp(50-focus.y*50,guided?42:32,bottom):bottom
- pin.style.top=Math.max(belowGuide,markerY)+'%'
- label(pin.firstChild,signal?'Abrir foto':(visible||!gl?'':Math.sin(angle)>0?'↷ ':'↶ ')+(dist<1000?Math.round(dist)+' m':(dist/1000).toFixed(1).replace('.',',')+' km'))
- pin.children[1].style.opacity=visible||signal||!gl?1:.4
- // North-up rolling chart. Always include the current signal.
+ pin.hidden=!run||!hasTarget()||orbit.mix>.42
+ // The marker is a direction cue, never a button for reviewing the photo.
+ if(!pin.hidden){
+  const tip=$('tutorial'),guided=!tip.hidden&&!tip.classList.contains('unlocked')
+  const direction=visible||!gl?'':Math.sin(angle)>0?'↷ ':'↶ '
+  const distance=Math.max(0,dist-range)
+  label(pin.firstChild,direction+area(mission.received+1)+' · '+(distance<1000?Math.ceil(distance)+' m':(distance/1000).toFixed(1).replace('.',',')+' km'))
+  pin.children[1].style.opacity=visible||!gl?1:.4
+  const margin=pin.offsetWidth/2+10,h=pin.offsetHeight+10
+  let px=innerWidth*(visible?.5+focus.x*.5:!gl?.5:Math.sin(angle)>0?.82:.18)
+  let py=innerHeight*(visible?clamp(.5-focus.y*.5,.32,.46):.46)
+  if(guided)py=Math.max(py,tip.getBoundingClientRect().bottom+h)
+  // Route labels stay outside the verdict control, chart and first-flight hint.
+  const left=$('goal').getBoundingClientRect(),right=$('mapBox').getBoundingClientRect()
+  const hint=(tip.hidden||guided?$('unlocked'):tip).getBoundingClientRect()
+  if(innerWidth>innerHeight){
+   const minX=Math.max(hint.right,left.right)+margin,maxX=(right.left||innerWidth)-margin
+   px=minX<maxX?clamp(px,minX,maxX):innerWidth/2
+  }else{
+   px=clamp(px,margin,innerWidth-margin)
+   if(px<Math.max(hint.right,left.right)+margin)py=Math.max(py,Math.max(hint.bottom,left.bottom)+h)
+   if(px>right.left-margin)py=Math.max(py,right.bottom+h)
+  }
+  pin.style.left=Math.round(px)+'px'
+  pin.style.top=Math.round(py)+'px'
+ }
+ // North-up chart. The circle and the terrain use the same entry radius.
  const scale=151/Math.max(1730,dist),size=360/scale,ox=clamp(x,-10000+size/2,10000-size/2),oz=clamp(z,-10000+size/2,10000-size/2)
  const u=180+(x-ox)*scale,v=180+(z-oz)*scale,tx=180+(a[0]-ox)*scale,tz=180+(a[1]-oz)*scale
  map.fillStyle='#123831';map.fillRect(0,0,360,360)
  map.drawImage(flight,(10000+ox-size/2)/10,(10000+oz-size/2)/10,size/10,size/10,0,0,360,360)
  map.fillStyle='#06382840';map.fillRect(0,0,360,360)
- map.beginPath();map.moveTo(u,v);map.lineTo(tx,tz)
- map.setLineDash([8,7]);map.strokeStyle='#ffdb70';map.lineWidth=4;map.stroke();map.setLineDash([])
- map.save();map.translate(tx,tz);map.rotate(PI/4)
- map.fillStyle='#ffcc49';map.fillRect(-12,-12,24,24);map.strokeStyle='#073428';map.strokeRect(-12,-12,24,24);map.restore()
+ function zone(px,pz,color){
+  map.beginPath();map.arc(px,pz,range*scale,0,2*PI)
+  map.fillStyle=color+'42';map.fill();map.strokeStyle=color;map.lineWidth=6;map.stroke()
+ }
+ if(fade>0){
+  map.globalAlpha=Math.min(1,fade*2)
+  zone(180+(crossed[0]-ox)*scale,180+(crossed[1]-oz)*scale,'#64f7b4')
+  map.globalAlpha=1
+ }
+ if(hasTarget()){
+  map.beginPath();map.moveTo(u,v);map.lineTo(tx,tz)
+  map.setLineDash([8,7]);map.strokeStyle='#ffdb70';map.lineWidth=4;map.stroke();map.setLineDash([])
+  zone(tx,tz,'#ffcc49')
+  map.save();map.translate(tx,tz);map.rotate(PI/4)
+  map.fillStyle='#ffcc49';map.fillRect(-12,-12,24,24);map.strokeStyle='#073428';map.strokeRect(-12,-12,24,24);map.restore()
+ }
+ map.strokeStyle='#073428';map.lineWidth=4
  map.save();map.translate(u,v);map.rotate(heading);map.fillStyle='white'
  map.beginPath();map.moveTo(0,-18);map.lineTo(13,14);map.lineTo(0,8);map.lineTo(-13,14);map.closePath();map.fill();map.stroke();map.restore()
  if(!gl){
@@ -330,9 +377,9 @@ function hud(){
 }
 
 // The review sheet owns tile order, saved progress, votes and XP.
-// It is the only writer. A beacon is consumed only after a vote.
 function review(){
- if(!ready||blocked()||(!signal&&mission.id))return
+ if(!ready||blocked()||(!mission.pending&&mission.id))return
+ resumeReview=run
  dismiss();keys.clear();pause();reviewing=true
  $('hud').inert=true
  frame.hidden=false
@@ -342,7 +389,7 @@ function review(){
 function action(){
  if(failed){location.reload();return}
  if(!ready||blocked())return
- if(signal||!mission.id)review()
+ if(!mission.id)review()
  else if(!run)start()
  else if(!auto)autopilot()
  else accelerate()
@@ -356,14 +403,11 @@ addEventListener('patrulha:voltar',e=>{
  const old=mission;mission=e.detail;setSound(mission.sound)
  reviewing=false;frame.hidden=true;$('hud').inert=false
  window.focus();$('action').focus({preventScroll:true})
- if(!mission.id||mission.index<old.index||!old.id){reset();return}
- if(old.id!==mission.id){
-  signal=false;trip++;auto=true;route();run=true
-  if(old.mission!==mission.mission)notice('Missão '+mission.mission+' · novo sinal na rota')
- }
+ if(!mission.id||mission.index<old.index||!old.id||mission.received<old.received){reset();return}
+ run=resumeReview&&!document.hidden
  updateUI();hud()
 })
-$('action').onclick=action;$('pin').onclick=()=>{if(signal)review()}
+$('action').onclick=action;$('photos').onclick=review
 $('warp').onclick=accelerate;$('auto').onclick=autopilot;$('pause').onclick=toggle
 $('restart').onclick=reset;$('skipTutor').onclick=()=>{dismiss();updateUI();hud()}
 $('region').onchange=()=>{$('region').blur();load($('region').value)}
@@ -418,13 +462,13 @@ $('sobre').onclick=()=>{
 }
 onkeydown=e=>{
  if(blocked()||!ready||e.target.tagName==='SELECT')return
- if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible')&&e.target!==$('action')&&!signal)return
+ if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible')&&e.target!==$('action'))return
  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Enter'].includes(e.code))e.preventDefault()
  if(e.repeat)return
  if(e.code==='Enter'){action();return}
  if(e.code==='KeyH'){help();return}
  if(e.code==='KeyC'){$('cam').click();return}
- if(signal||!mission.id)return
+ if(!mission.id)return
  if(e.code==='KeyP'||e.key==='Escape')toggle()
  if(e.code==='KeyR')autopilot()
  if(e.code==='KeyF')accelerate()
@@ -434,7 +478,7 @@ onkeydown=e=>{
 onkeyup=e=>keys.delete(e.code)
 for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{
-  if(!ready||signal||blocked()||!mission.id)return
+  if(!ready||blocked()||!mission.id)return
   b.setPointerCapture(e.pointerId);start();keys.add(b.dataset.key);b.classList.add('active')
  }
  b.onlostpointercapture=()=>{keys.delete(b.dataset.key);b.classList.remove('active')}
@@ -457,6 +501,7 @@ function loop(now){
  if(dirty||now-lastHUD>65){hud();lastHUD=now}
  dirty=false
  if(renderer){
+  ground.setZones(started&&hasTarget()?target:null,range,crossed,fade)
   ground.advance(renderer,x,z,elapsed)
   renderer.render(scene,camera)
  }
@@ -467,5 +512,5 @@ if(!gl){
  $('sky').width=innerWidth;$('sky').height=innerHeight
 }
 canvas.addEventListener('webglcontextlost',()=>error('A exibição 3D foi interrompida.'))
-frame.src='analise.html'+location.search
+frame.src='analise.html?v=fotos-1'+(location.search?'&'+location.search.slice(1):'')
 $('region').value='rio';load('rio');requestAnimationFrame(loop)

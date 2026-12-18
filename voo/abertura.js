@@ -37,7 +37,7 @@ export function createOpening({enter,toggleSound}){
   enter()
  }
  function sync(mission,started){
-  const resume=started||mission.index>0
+  const resume=started||mission.index>0||mission.pending>0
   $('b-skip-intro').hidden=resume
   $('b-resume').hidden=!resume
   $('b-resume').textContent=mission.id?'Continuar voo':'Ver patrulha'
@@ -45,6 +45,7 @@ export function createOpening({enter,toggleSound}){
   $('b-start').classList.toggle('avancar',!resume)
   $('progresso-voo').hidden=!resume
   $('progresso-voo').textContent=mission.rank+' · '+mission.xp+' XP · '+mission.index+' de '+mission.total+' recortes'
+  if(mission.pending)$('progresso-voo').textContent+=' · '+mission.pending+(mission.pending===1?' área liberada':' áreas liberadas')
   $('som-inicio').disabled=false
  }
  const captions={

@@ -20,7 +20,7 @@ const BADGES = [
   {id:'mira', name:'Mira certeira', desc:'Marcou a pista a menos de 200 m do alvo 5 vezes', ico:'✛'},
   {id:'precisao_total', name:'Precisão total', desc:'Acertou todos os controles de uma missão', ico:'★'},
 ];
-const state = { tiles:[], meta:null, order:[], i:0, xp:0, streak:0, votes:{}, badges:[], stars:[], hits:0, layer:'nat', before:false, z:1, tx:0, ty:0, answered:false, phase:'vote', pendingVote:null, sound:false, t0:0, finished:false };
+const state = { tiles:[], meta:null, order:[], i:0, received:0, xp:0, streak:0, votes:{}, badges:[], stars:[], hits:0, layer:'nat', before:false, z:1, tx:0, ty:0, answered:false, phase:'vote', pendingVote:null, sound:false, t0:0, finished:false };
 const audio = { ctx:null, beep(f,d=.08,type='sine',g=.05){ if(!state.sound) return; try{ this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)(); const o=this.ctx.createOscillator(),gn=this.ctx.createGain(); o.type=type; o.frequency.value=f; gn.gain.value=g; o.connect(gn); gn.connect(this.ctx.destination); o.start(); gn.gain.exponentialRampToValueAtTime(.0001,this.ctx.currentTime+d); o.stop(this.ctx.currentTime+d);}catch(e){} } };
 const sfx = { ok(){audio.beep(660,.09); setTimeout(()=>audio.beep(990,.12),80);}, bad(){audio.beep(180,.18,'square',.04);}, skip(){audio.beep(400,.06,'triangle');}, badge(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>audio.beep(f,.15),i*90));}, cand(){audio.beep(520,.08,'triangle');}, sweep(){audio.beep(1200,.05,'sine',.02); setTimeout(()=>audio.beep(900,.05,'sine',.02),120);}, tick(){audio.beep(1500,.03,'square',.02);} };
 
@@ -70,7 +70,7 @@ function askName(cb){
  dialog.oncancel=e=>{e.preventDefault();done(net.player?.codename);};
 }
 
-function save(){ try{ localStorage.setItem('patrulha-voo-v1', JSON.stringify({n:state.tiles.length, i:state.i, xp:state.xp, streak:state.streak, votes:state.votes, badges:state.badges, stars:state.stars, hits:state.hits, sound:state.sound})); }catch(e){} }
+function save(){ try{ localStorage.setItem('patrulha-voo-v1', JSON.stringify({n:state.tiles.length, i:state.i, received:state.received, xp:state.xp, streak:state.streak, votes:state.votes, badges:state.badges, stars:state.stars, hits:state.hits, sound:state.sound})); }catch(e){} }
 function show(id){
  for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);
  window.scrollTo(0,0);
@@ -78,6 +78,7 @@ function show(id){
 function snapshot(){
  const i=state.i,m=missionOf(i),[a,b]=m<0?[0,2]:missionRange(m);
  return {id:cur()?.id||null,index:i,total:state.order.length,xp:state.xp,
+  received:state.received,pending:state.received-i,
   rank:rankFor(state.xp).name,mission:m+1,step:Math.min(b-a,i-a+1),count:b-a,sound:state.sound};
 }
 function emit(type){
@@ -85,6 +86,7 @@ function emit(type){
 }
 function skipAnswered(){
  while(cur() && state.votes[cur().id])state.i++;
+ state.received=Math.max(state.i,state.received);
 }
 let active=false, serial=0, reportId=0;
 function returnToFlight(){
@@ -106,8 +108,17 @@ function syncSound(){
  $('t-sound').textContent=state.sound?'Som ligado':'Som desligado';
 }
 window.definirSom=on=>{state.sound=!!on;syncSound();if(state.order.length)save();};
+// A fila de fotos é o trecho [i, received) da ordem fixa de recortes.
+// Receber uma foto não inicia o cronômetro nem cria um voto.
+window.receberFoto=()=>{
+ if(!active && state.received<state.order.length){
+  state.received++;
+  save();
+ }
+ return snapshot();
+};
 window.abrirAnalise=()=>{
- if(active||!state.order.length)return;
+ if(active||!state.order.length||(cur() && state.i>=state.received))return;
  active=true;
  skipAnswered();
  if(!cur()){finishAll();return;}
@@ -127,7 +138,8 @@ async function load(){
   state.order = order;
   try{ const s = JSON.parse(localStorage.getItem('patrulha-voo-v1')||'null');
     if(s && s.n===d.tiles.length && Number.isInteger(s.i) && s.i>=0 && s.i<=order.length && Number.isFinite(s.xp) && s.xp>=0 && Array.isArray(s.badges) && s.votes && typeof s.votes==='object')
-      Object.assign(state,{i:s.i,xp:s.xp,streak:s.streak||0,votes:s.votes,badges:s.badges,stars:Array.isArray(s.stars)?s.stars:[],hits:s.hits||0,sound:s.sound!==false}); }catch(e){}
+      Object.assign(state,{i:s.i,received:Number.isInteger(s.received)?Math.min(order.length,s.received):s.i,
+       xp:s.xp,streak:s.streak||0,votes:s.votes,badges:s.badges,stars:Array.isArray(s.stars)?s.stars:[],hits:s.hits||0,sound:s.sound!==false}); }catch(e){}
  if(!state.tiles.length || !byId.p00 || !byId.n03)throw Error('Recortes incompletos');
  if(!Array.isArray(net.outbox))net.outbox=[];
  const old=state.i;
@@ -192,8 +204,8 @@ function showTile(){
  $('img-status').textContent='Abrindo imagem…';
  setChoices(false);
  const s=snapshot();
- $('m-title').textContent=s.mission?'Missão '+s.mission:'Treino';
- $('m-prog').textContent=s.step+' / '+s.count;
+ $('m-title').textContent='Área '+String(s.index+1).padStart(2,'0');
+ $('m-prog').textContent=s.mission?'Missão '+s.mission:'Treino';
  $('m-sector').textContent=s.mission?'Meta de '+missionGoal(s.mission-1).goal+' acertos':'Treino sem envio de votos';
  const img=$('img-after');
  img.onload=()=>{
@@ -332,22 +344,28 @@ function resolve(aim){
  if(total)gainXP(total);
  $('fb-gains').innerHTML=gains.map(([why,n])=>'<span>+'+n+' XP · '+why+'</span>').join('');
  $('s-game').inert=true;
+ const remaining=state.received-state.i-1;
+ const last=missionOf(state.i)>=0 && (state.i+1===state.order.length || missionOf(state.i+1)!==missionOf(state.i));
+ $('b-next').textContent=last?'Ver resumo da missão':'Voltar ao voo';
+ $('b-more').hidden=last || remaining<=0;
+ $('b-more').textContent='Próxima área · '+remaining+' na fila';
  $('reveal').hidden=false;
  $('r-title').focus({preventScroll:true});
  receipt();
  if(rankFor(state.xp).name!==prevRank){toast('▲','Promovido a '+rankFor(state.xp).name,'');sfx.badge();}
  renderStreak();checkBadges();renderPips();renderLog();updateStats();drawMap();save();
 }
-function next(){
+function next(more=false){
  if(!canAct()||state.phase!=='reveal'||!state.answered)return;
  $('reveal').hidden=true;
  state.phase='leaving';
  const m=missionOf(state.i);
  skipAnswered();
  save();
- if(m<0 && state.i===2 && !net.player){askName(returnToFlight);return;}
+ const proceed=more && state.i<state.received ? showTile : returnToFlight;
+ if(m<0 && state.i===2 && !net.player){askName(proceed);return;}
  if(m>=0 && (!cur() || missionOf(state.i)!==m)){debrief(m);return;}
- returnToFlight();
+ proceed();
 }
 /* ---------- placar / conquistas ---------- */
 function tally(ids){
@@ -396,8 +414,9 @@ function debrief(m){
  $('d-title').textContent=star?'Você atingiu a meta!':'Setor revisado';
  $('d-text').textContent=hits+' acertos em '+ctrls+' controles. A meta era '+goal+'. Você reconheceu '+s.found+' pista(s) e descartou '+s.fixed+' alarme(s) falso(s).';
  $('d-badges').innerHTML = newB.map(x=>`<div class="badge">${badgeSvg(x)}<div><b>${x.name}</b><span>${x.desc}</span></div></div>`).join('');
- $('b-next-mission').textContent=cur()?'Voltar ao voo':'Ver resultado final';
- $('b-home').hidden=true;
+ const queued=state.i<state.received;
+ $('b-next-mission').textContent=queued?'Próxima área · '+(state.received-state.i)+' na fila':cur()?'Voltar ao voo':'Ver resultado final';
+ $('b-home').hidden=!queued;
  report(s,n);
  flushVotes().then(loadRank).then(r=>{
   if(r?.me&&version===reportId)$('d-text').textContent+=' No ranking, você está em '+r.me.rank+'º de '+r.players+' jogadores.';
@@ -419,10 +438,11 @@ $('b-next-mission').onclick=()=>{
  if(!canAct()||state.phase!=='report')return;
  if(state.finished){reset(false);returnToFlight();}
  else if(!cur())finishAll();
+ else if(state.i<state.received){show('s-game');showTile();}
  else returnToFlight();
 };
 $('b-home').onclick=returnToFlight;
-function reset(hard){ state.i = hard?0:2; state.finished=false; state.xp=0; state.streak=0; state.votes={}; state.badges=[]; state.stars=[]; state.hits=0; state.pontoCego=false; save(); updateXP(); renderBadges(); }
+function reset(hard){ state.i = hard?0:2; state.received=state.i; state.finished=false; state.xp=0; state.streak=0; state.votes={}; state.badges=[]; state.stars=[]; state.hits=0; state.pontoCego=false; save(); updateXP(); renderBadges(); }
 $('t-reset').onclick=()=>{
  if(confirm('Zerar o progresso deste voo? O jogador e os votos já enviados serão mantidos.')){
   reset(true);
@@ -488,7 +508,9 @@ function endGesture(e){
  if(e.type==='pointerup'&&g&&!g.moved&&pointers.size===0&&state.phase==='target')target(e);
 }
 for(const event of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(event,endGesture);
-$('b-no').onclick=()=>vote('no'); $('b-yes').onclick=()=>vote('yes'); $('b-skip').onclick=()=>vote('skip'); $('b-next').onclick=next;
+$('b-no').onclick=()=>vote('no'); $('b-yes').onclick=()=>vote('yes'); $('b-skip').onclick=()=>vote('skip');
+$('b-next').onclick=()=>next();
+$('b-more').onclick=()=>next(true);
 $('t-nat').onclick=()=>setLayer('nat'); $('t-fc').onclick=()=>setLayer('fc'); $('t-zin').onclick=()=>zoomBtn(1.5); $('t-zout').onclick=()=>zoomBtn(1/1.5); $('t-zlvl').onclick=()=>setZoom(1,0,0);
 $('t-before').onclick=beforeToggle; $('t-side').onclick=()=>sideToggle(); $('b-skip-aim').onclick=()=>{ if(state.phase==='target') resolve(null); };
 document.addEventListener('keydown',e=>{

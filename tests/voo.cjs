@@ -75,12 +75,17 @@ async function testFlight(browser, origin, mobile) {
     const frame = page.frameLocator('#analysis')
     const press = (id, scope = page) => scope.locator(id)[mobile ? 'tap' : 'click']()
     const gone = id => page.locator(id).waitFor({ state: 'hidden' })
-    const signal = 'body[data-signal="ready"]'
+    const status = () => page.getAttribute('body', 'data-signal')
+    const autopilot = () => page.getAttribute('#auto', 'aria-pressed')
+    async function photoCount() {
+      const value = (await page.textContent('#photoCount')).trim()
+      assert.match(value, /^\d+$/, 'O contador precisa exibir a quantidade de fotos')
+      return Number(value)
+    }
     async function stillOnGround() {
       assert.ok(await page.isHidden('#tutorial'), 'O guia apareceu por cima da abertura')
       assert.ok(await page.isHidden('#analysis'))
-      const status = await page.getAttribute('body', 'data-signal')
-      assert.ok(!['flying', 'ready', 'paused'].includes(status), 'Atalho de voo ativo durante a abertura')
+      assert.ok(!['flying', 'ready', 'paused'].includes(await status()), 'Atalho de voo ativo durante a abertura')
     }
     async function enterGame(path) {
       await page.waitForSelector('#s-intro')
@@ -111,6 +116,9 @@ async function testFlight(browser, origin, mobile) {
         assert.match([first, second, third].join(' '), /satélite|Sentinel/i)
         await stillOnGround()
         await page.locator('#b-brief-next').press('Enter')
+      } else if (path === 'pending') {
+        // Já há fotos, mas ainda não há respostas.
+        await press('#b-resume:visible, #b-skip-intro:visible')
       } else {
         await press(path === 'resume' ? '#b-resume' : '#b-skip-intro')
       }
@@ -120,31 +128,74 @@ async function testFlight(browser, origin, mobile) {
       assert.equal(await page.getAttribute('body', 'data-signal'), 'idle', 'O voo começou sem comando')
       assert.equal(await page.locator('body.radar').count(), 0, 'O teste exige o voo 3D')
     }
+    async function waitForPhotos(minimum) {
+      await page.waitForFunction(n => Number(document.querySelector('#photoCount').textContent) >= n ||
+        document.body.dataset.signal !== 'flying' || !document.querySelector('#analysis').hidden,
+        minimum, { timeout: 35000 })
+      assert.equal(await status(), 'flying', 'O avião parou ao receber uma foto')
+      assert.ok(await page.isHidden('#analysis'), 'A análise abriu sem a pessoa tocar')
+      assert.ok(await photoCount() >= minimum)
+      await page.waitForSelector('#photos:enabled')
+      assert.match(await page.innerText('#photos'), /Dar\s+veredito/i)
+      const saved = await read(page, progress)
+      assert.ok(saved.received >= saved.i + minimum, 'A fila de fotos não foi salva')
+      // O HUD e o salvo são atualizados em momentos diferentes. Compare os dois
+      // no mesmo quadro, mesmo que o piloto já tenha alcançado outro ponto.
+      await page.waitForFunction(key => {
+        const { received } = JSON.parse(localStorage.getItem(key))
+        const pin = document.querySelector('#pin')
+        const next = pin.innerText.match(/área\s*(\d{2})\b/i)
+        return !!pin.getClientRects().length && next && Number(next[1]) === received + 1
+      }, progress, { timeout: 10000 })
+    }
     async function fly(guided = false) {
+      assert.equal(await photoCount(), 0)
       await press('#action')
       if (guided) assert.equal(await page.innerText('#stepNo'), '2')
       await press('#warp')
-      await page.waitForSelector(signal, { state: 'attached', timeout: 15000 })
-      assert.match(await page.innerText('#action'), /Analisar imagem/i)
+      await waitForPhotos(1)
       if (guided) {
         assert.equal(await page.innerText('#stepNo'), '3')
-        assert.match(await page.innerText('#tipBody'), /Analisar imagem/i)
+        assert.match(await page.innerText('#tipBody'), /foto|imagem|área|veredito/i)
       }
-      await page.waitForSelector('#pin:enabled')
-      assert.ok(await page.isHidden('#analysis'), 'A análise abriu sem a pessoa tocar')
     }
-    async function open(id, tile) {
-      await press(id)
+    async function pauseManualFlight() {
+      await page.keyboard.down('ArrowRight')
+      try {
+        await page.waitForSelector('#auto[aria-pressed="false"]', { state: 'attached' })
+      } finally {
+        await page.keyboard.up('ArrowRight')
+      }
+      assert.equal(await status(), 'flying')
+      await press('#pause')
+      assert.equal(await status(), 'paused')
+      assert.equal(await autopilot(), 'false')
+    }
+    async function checkPhoto(tile, area) {
       await page.waitForSelector('#analysis')
       await frame.locator('#b-yes:enabled').waitFor()
-      const img = frame.locator('#img-after')
+      const img = frame.locator('#img-after[src$="' + tile + '_after.jpg"]')
+      await img.waitFor({ state: 'attached' })
       await img.evaluate(el => el.decode())
-      assert.ok((await img.getAttribute('src')).endsWith(tile + '_after.jpg'), 'Recorte esperado ' + tile)
+      if (area) assert.match(await frame.locator('#m-title').innerText(), area)
     }
-    async function resume() {
-      await press('#b-next', frame)
+    async function openPhoto(tile, area) {
+      await press('#photos')
+      await checkPhoto(tile, area)
+    }
+    async function loadQueue(received) {
+      const save = { ...veteran, received, i: 0, xp: 0, hits: 0, streak: 0, votes: {} }
+      await page.evaluate(({ key, save }) => localStorage.setItem(key, JSON.stringify(save)), { key: progress, save })
+      await page.reload()
+      await enterGame('pending')
+      assert.equal(await photoCount(), received)
+      await openPhoto('p00', /Área\s+01\b/i)
+    }
+    async function returnToFlight(expected, button = '#b-next') {
+      await press(button, frame)
       await gone('#analysis')
-      await page.waitForSelector('body[data-signal="flying"]', { state: 'attached' })
+      assert.equal(await status(), expected, 'Analisar uma foto mudou o estado do voo')
+      if (expected === 'paused') assert.equal(await autopilot(), 'false', 'A análise reativou o piloto automático')
     }
 
     // Uma partida 2D salva não pode marcar como concluído o tutorial nem o treino de voo.
@@ -171,24 +222,42 @@ async function testFlight(browser, origin, mobile) {
       await page.waitForSelector('#tutorial')
     }
     await fly(mobile)
-    await open(mobile ? '#pin' : '#action', 'p00')
-    if (mobile) {
-      await press('#leave', frame)
-      await gone('#analysis')
-      await page.waitForSelector(signal, { state: 'attached' })
-      assert.equal((await read(page, progress))?.i ?? 0, 0)
-      await open('#action', 'p00')
+    if (!mobile) {
+      // O marcador pode estar desabilitado. Não deve existir outra forma de abrir a análise por ele.
+      await page.locator('#pin').evaluate(pin => pin.click())
+      assert.ok(await page.isHidden('#analysis'))
+      assert.equal(await status(), 'flying')
+      await press('#action')
+      assert.match(await page.innerText('#warp'), /1×/)
+      await press('#action')
+      assert.match(await page.innerText('#warp'), /3×/)
+      await waitForPhotos(2)
+      await pauseManualFlight()
+      const pending = await photoCount()
+      await openPhoto('p00')
+      await returnToFlight('paused', '#leave')
+      assert.equal(await photoCount(), pending, 'Sair sem votar descartou uma foto')
+      const before = await read(page, progress)
+      assert.equal(before.i, 0)
+      assert.equal(before.received, pending)
+      assert.deepEqual(before.votes, {})
+      await page.reload()
+      await enterGame('pending')
+      assert.equal(await photoCount(), pending, 'A fila não sobreviveu à recarga')
     }
+    await openPhoto('p00')
     await press('#b-yes', frame)
     await press('#b-skip-aim', frame)
-    await resume()
+    await returnToFlight(mobile ? 'flying' : 'idle')
     const trained = await read(page, progress)
     assert.equal(trained.i, 1)
     assert.equal(trained.votes.p00, 'yes')
+    assert.equal(await photoCount(), trained.received - trained.i)
+    if (!mobile) assert.ok(trained.received >= 2)
     assert.equal(Number(await page.innerText('#xp')), trained.xp)
     assert.equal(api.attempts.length, 0, 'Treino não deve enviar votos')
     assert.deepEqual(await read(page, outbox) ?? [], [])
-    console.log(viewport.width, 'abertura, tutorial, recarga, sinal, treino e retorno ao voo OK')
+    console.log(viewport.width, 'abertura, tutorial, voo contínuo, fila de fotos e treino OK')
 
     if (mobile) {
       await page.reload()
@@ -197,6 +266,31 @@ async function testFlight(browser, origin, mobile) {
       assert.equal(Number(await page.innerText('#xp')), trained.xp)
       assert.equal((await read(page, progress)).i, 1)
     } else {
+      // Duas áreas na mesma sessão de análise, com veredito apenas para a primeira.
+      await loadQueue(3)
+      await press('#b-yes', frame)
+      await press('#b-skip-aim', frame)
+      await press('#b-more', frame)
+      await checkPhoto('n03', /Área\s+02\b/i)
+      await returnToFlight('idle', '#leave')
+      assert.equal(await photoCount(), 2)
+      const sequential = await read(page, progress)
+      assert.equal(sequential.received, 3)
+      assert.equal(sequential.i, 1)
+      assert.equal(sequential.votes.p00, 'yes')
+      assert.equal(sequential.votes.n03, undefined)
+
+      // A última área liberada não significa que o jogador já avaliou todas.
+      await loadQueue(72)
+      await returnToFlight('idle', '#leave')
+      assert.equal(await photoCount(), 72)
+      const full = await read(page, progress)
+      assert.equal(full.i, 0)
+      assert.equal(full.received, 72)
+      assert.deepEqual(full.votes, {})
+      assert.equal(api.attempts.length, 0)
+      console.log('veredito sequencial, saída sem votar e limite de áreas OK')
+
       const player = { id: '064239b6-d089-42b2-8922-e27819e88710', codename: 'Teste', synced: true }
       await page.evaluate(({ progress, veteran, player }) => {
         localStorage.setItem(progress, JSON.stringify(veteran))
@@ -207,12 +301,15 @@ async function testFlight(browser, origin, mobile) {
       assert.ok(await page.isHidden('#tutorial'))
       assert.equal(Number(await page.innerText('#xp')), veteran.xp)
       await fly()
-      await open('#pin', 'n16')
+      await pauseManualFlight()
+      await openPhoto('n16')
       await press('#b-no', frame)
-      await resume()
+      await returnToFlight('paused')
       const saved = await read(page, progress)
       assert.equal(saved.i, 3)
       assert.equal(saved.votes.n16, 'no')
+      assert.ok(saved.received >= saved.i)
+      assert.equal(await photoCount(), saved.received - saved.i)
       assert.ok(saved.xp >= veteran.xp)
       const queue = await read(page, outbox)
       assert.equal(queue.length, 1)

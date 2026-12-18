@@ -163,7 +163,7 @@ main.game{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-
 .zoomtip{position:absolute;right:12px;top:68px;font-family:var(--mono);font-size:10.5px;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:4px;pointer-events:none;opacity:0;transition:opacity .2s}
 .zoomtip.show{opacity:1}
 .toolbar button{flex:1;border:1px solid rgba(255,255,255,.25);background:rgba(10,20,18,.72);backdrop-filter:blur(6px);color:#fff;border-radius:8px;padding:9px 6px;min-height:40px;font-family:var(--mono);font-size:11.5px;letter-spacing:.04em}
-.view.revealed .toolbar,.view.revealed .zoomtip{display:none}
+.stage.revealed .toolbar,.stage.revealed .zoomtip{display:none}
 .toolbar button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .toolbar button:disabled{opacity:.4;cursor:not-allowed}
 /* arraste */
@@ -173,6 +173,16 @@ main.game{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-
 .target-prompt{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(10,20,18,.85);border:1px solid var(--accent);color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;white-space:nowrap;display:none;z-index:4;pointer-events:none}
 .target-prompt.show{display:block;animation:enter .3s}
 .target-prompt b{color:var(--accent)}
+.target-prompt button{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-family:var(--mono)}
+.target-prompt{pointer-events:auto}
+.compare{display:none;gap:8px}
+.stage.side .deck{display:none}.stage.side .compare{display:grid;grid-template-columns:1fr 1fr}
+.stage.side .toolbar{position:static;margin-top:8px}.stage.side .toolbar button{background:var(--surface);border-color:var(--line2);backdrop-filter:none}.stage.side .toolbar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.compare figure{margin:0;position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line2);background:#000;aspect-ratio:1/1}
+.compare img{width:100%;height:100%;object-fit:cover;display:block}
+.compare figcaption{position:absolute;left:10px;top:10px;font-family:var(--mono);font-size:11px;color:#fff;background:rgba(0,0,0,.6);padding:3px 7px;border-radius:4px}
+@media (max-width:600px){.stage.side .compare{grid-template-columns:1fr}}
+@media (hover:none){kbd{display:none}}
 .mark{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;pointer-events:none;display:none;z-index:4}
 .mark.show{display:block}
 .mark.me{border:2px solid var(--accent);box-shadow:0 0 0 2px rgba(0,0,0,.6)}
@@ -185,7 +195,7 @@ main.game{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-
 .verdict.show span{animation:stamp .28s cubic-bezier(.2,1.4,.4,1) forwards}
 @keyframes stamp{to{transform:rotate(-10deg) scale(1);opacity:1}}
 .verdict.ok span{color:var(--ok);border-color:var(--ok)}.verdict.bad span{color:var(--bad);border-color:var(--bad)}.verdict.cand span{color:var(--model);border-color:var(--model)}
-.reveal{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(12,24,22,0),rgba(12,24,22,.92) 22%,rgba(12,24,22,.97));padding:34px 16px 14px;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.3,1);z-index:6;display:grid;gap:8px}
+.reveal{position:absolute;left:0;right:0;bottom:0;border-radius:0 0 18px 18px;background:linear-gradient(180deg,rgba(12,24,22,0),rgba(12,24,22,.92) 22%,rgba(12,24,22,.97));padding:34px 16px 14px;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.3,1);z-index:6;display:grid;gap:8px}
 .reveal.show{transform:none}
 .reveal .line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .reveal p{margin:0;font-size:13.5px;color:var(--ink)}
@@ -290,7 +300,15 @@ canvas#map{margin-top:10px}
   .actions button small{display:none}
   .toolbar{left:8px;right:8px;bottom:8px;gap:5px}.toolbar button{padding:10px 3px;font-size:11px;min-height:42px}
   .ov{font-size:10px}.ov.tl,.ov.tr{top:8px}.ov.tl{left:8px}.ov.tr{right:8px}
-  .scale{bottom:58px;left:8px}
+  .scale{bottom:12px;left:8px}
+  .ov.tl{display:none}
+  .toolbar{position:static;margin-top:8px;gap:6px;flex-wrap:wrap}
+  .toolbar .zoom{flex-basis:100%}
+  .toolbar button{background:var(--surface);border-color:var(--line2);backdrop-filter:none}
+  .coach{position:static;margin-top:8px;box-shadow:none}
+  .target-prompt{position:static;transform:none;margin-top:8px;white-space:normal;text-align:center;border-radius:12px}
+  .reveal{position:static;transform:none;display:none;margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .reveal.show{display:grid}
   .reveal{padding:28px 12px 12px}.reveal p{font-size:13px}
   .stats{grid-template-columns:repeat(2,1fr)}
   .log{grid-template-columns:repeat(6,1fr);gap:5px}.th{border-radius:6px}
@@ -346,7 +364,7 @@ canvas#map{margin-top:10px}
       <div class="right"><div class="streak" id="streak"><span id="streak-n">×0</span><small id="streak-mult">sequência</small></div><span class="prog" id="m-prog">0/12</span></div>
     </div>
     <div class="pips" id="pips"></div>
-    <div class="stage">
+    <div class="stage" id="stage">
       <div class="deck">
         <div class="ghost g2"></div><div class="ghost"></div>
         <div class="card" id="card">
@@ -360,33 +378,35 @@ canvas#map{margin-top:10px}
             <div class="scale"><i></i>500 m</div>
             <div class="zoomtip" id="zoomtip">roda do mouse: zoom · arraste: mover · 0: reset</div>
             <div class="hint yes">PISTA</div><div class="hint no">NADA</div>
-            <div class="target-prompt" id="target-prompt"><b>Mira:</b> toque onde está a pista · <kbd>↵</kbd> pula</div>
             <div class="mark me" id="mark-me"></div><div class="mark truth" id="mark-truth"></div>
             <div class="verdict" id="verdict"><span id="verdict-txt"></span></div>
             <div class="xpfloat" id="xpfloat">+10 XP</div>
-            <div class="coach" id="coach"></div>
-            <div class="toolbar">
-              <button id="t-nat" aria-pressed="true" title="Cor natural (N)">Natural</button>
-              <button id="t-fc" aria-pressed="false" title="Infravermelho: vegetação vermelha, solo exposto claro (F)">Infra</button>
-              <button id="t-before" aria-pressed="false" title="Segure pra comparar com 2023 (B)">2023</button>
-              <div class="zoom"><button id="t-zout" title="Afastar (−)">−</button><button class="lvl" id="t-zlvl" title="Zoom atual · clique pra resetar (0)">1×</button><button id="t-zin" title="Aproximar (+)">+</button></div>
-            </div>
-            <div class="reveal" id="reveal">
-              <div class="line"><span class="pill" id="fb-pill">—</span><span class="pill model" id="fb-model">radar</span></div>
-              <p id="fb-text"></p>
-              <div class="gains" id="fb-gains"></div>
-              <div class="row"><svg class="dial" viewBox="0 0 64 40"><path d="M6 36 A26 26 0 0 1 58 36" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="6" stroke-linecap="round"/><path id="dial-arc" d="M6 36 A26 26 0 0 1 58 36" fill="none" stroke="#4FB8C4" stroke-width="6" stroke-linecap="round" stroke-dasharray="82" stroke-dashoffset="82"/><line id="dial-thr" x1="32" y1="10" x2="32" y2="4" stroke="#fff" stroke-width="2"/></svg><span style="font-family:var(--mono);font-size:12px;color:var(--muted)">radar <b id="fb-prob" style="color:var(--model)">0.00</b></span><button class="next" id="b-next">Próximo ↵</button></div>
-            </div>
           </div>
         </div>
       </div>
+      <div class="target-prompt" id="target-prompt"><span><b>Mira:</b> toque na foto onde está a pista</span> <button id="b-skip-aim">pular mira</button></div>
+      <div class="compare" id="compare"><figure><img id="cmp-before" alt="Imagem de 2023"><figcaption id="cmp-before-cap">2023</figcaption></figure><figure><img id="cmp-after" alt="Imagem atual"><figcaption id="cmp-after-cap">hoje</figcaption></figure></div>
+      <div class="coach" id="coach"></div>
+      <div class="toolbar">
+              <button id="t-nat" aria-pressed="true" title="Cor natural (N)">Natural</button>
+              <button id="t-fc" aria-pressed="false" title="Infravermelho: vegetação vermelha, solo exposto claro (F)">Infra</button>
+              <button id="t-before" aria-pressed="false" title="Alternar com a imagem de 2023 (B)">2023</button>
+        <button id="t-side" aria-pressed="false" title="2023 e hoje lado a lado (S)">Lado a lado</button>
+              <div class="zoom"><button id="t-zout" title="Afastar (−)">−</button><button class="lvl" id="t-zlvl" title="Zoom atual · clique pra resetar (0)">1×</button><button id="t-zin" title="Aproximar (+)">+</button></div>
+            </div>
+      <div class="reveal" id="reveal">
+              <div class="line"><span class="pill" id="fb-pill">—</span><span class="pill model" id="fb-model">radar</span></div>
+              <p id="fb-text"></p>
+              <div class="gains" id="fb-gains"></div>
+              <div class="row"><svg class="dial" viewBox="0 0 64 40"><path d="M6 36 A26 26 0 0 1 58 36" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="6" stroke-linecap="round"/><path id="dial-arc" d="M6 36 A26 26 0 0 1 58 36" fill="none" stroke="#4FB8C4" stroke-width="6" stroke-linecap="round" stroke-dasharray="82" stroke-dashoffset="82"/><line id="dial-thr" x1="32" y1="10" x2="32" y2="4" stroke="#fff" stroke-width="2"/></svg><span style="font-family:var(--mono);font-size:12px;color:var(--muted)">radar <b id="fb-prob" style="color:var(--model)">0.00</b></span><button class="next" id="b-next">Próximo</button></div>
+            </div>
     </div>
     <div class="actions">
       <button class="no" id="b-no">Não é pista<small>← ou arraste</small></button>
       <button class="skip" id="b-skip">Não sei<small>↓</small></button>
       <button class="yes" id="b-yes">É pista<small>arraste ou →</small></button>
     </div>
-    <div class="keys"><span><kbd>N</kbd> natural</span><span><kbd>F</kbd> infra</span><span><kbd>B</kbd> segurar 2023</span><span><kbd>+</kbd><kbd>−</kbd> zoom</span><span><kbd>0</kbd> reset</span><span><kbd>↵</kbd> próximo</span></div>
+    <div class="keys"><span><kbd>N</kbd> natural</span><span><kbd>F</kbd> infra</span><span><kbd>B</kbd> segurar 2023</span><span><kbd>S</kbd> lado a lado</span><span><kbd>+</kbd><kbd>−</kbd> zoom</span><span><kbd>0</kbd> reset</span><span><kbd>↵</kbd> próximo</span></div>
   </div>
 
   <aside>
@@ -443,6 +463,7 @@ canvas#map{margin-top:10px}
 (() => {
 const $ = id => document.getElementById(id);
 const MISSION_SIZE = 12, SPEED_MS = 8000;
+const TOUCH = (window.matchMedia && window.matchMedia('(hover: none)').matches) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
 const API_DEFAULT = 'https://prozac-planned-furniture-interactive.trycloudflare.com';
 const API = (new URLSearchParams(location.search).get('api') || (()=>{ try{ return localStorage.getItem('pistas-api'); }catch(e){ return null; } })() || API_DEFAULT).replace(/\/$/, '');
 const SECTORS = ['Tapajós Norte','Jamanxim','Crepori','Serra do Cachimbo','Rio das Tropas','Jacareacanga'];
@@ -559,7 +580,7 @@ function renderBrief(){
   let html = `<div class="eyebrow">Briefing ${state.briefIdx+1} de 3</div><h2>${b.h}</h2>`;
   if (b.flow) html += `<ul class="flow">${FLOW.map(f=>`<li class="${f.you?'you':''}">${ICONS[f.ico]}<div><b>${f.t}</b><span>${f.d}</span></div></li>`).join('')}</ul>`;
   html += b.p.map(p=>`<p>${p}</p>`).join('');
-  if (b.tools) html += `<div class="tools-grid"><div><b>Natural <kbd>N</kbd></b><span>Como seu olho veria. Pista é uma linha clara e reta.</span></div><div><b>Infra <kbd>F</kbd></b><span>Infravermelho: floresta vermelha, solo exposto claro. Pista salta aos olhos.</span></div><div><b>2023 <kbd>B</kbd></b><span>Segure pra comparar com 3 anos atrás. Pista nova é a mais valiosa.</span></div><div><b>Zoom <kbd>+</kbd> <kbd>−</kbd></b><span>Roda do mouse ou botões, até 4×. Com zoom, arraste pra mover. Pista tem 2 a 3 pixels de largura.</span></div></div>`;
+  if (b.tools) html += `<div class="tools-grid"><div><b>Natural <kbd>N</kbd></b><span>Como seu olho veria. Pista é uma linha clara e reta.</span></div><div><b>Infra <kbd>F</kbd></b><span>Infravermelho: floresta vermelha, solo exposto claro. Pista salta aos olhos.</span></div><div><b>2023 <kbd>B</kbd> e Lado a lado <kbd>S</kbd></b><span>Alterne com a imagem de 3 anos atrás ou veja as duas juntas. Pista nova é a mais valiosa.</span></div><div><b>Zoom <kbd>+</kbd> <kbd>−</kbd></b><span>${TOUCH?'Pinça com dois dedos ou botões':'Roda do mouse ou botões'}, até 4×. Com zoom, arraste pra mover. Pista tem 2 a 3 pixels de largura.</span></div></div>`;
   $('brief-body').innerHTML = html;
   $('b-brief-next').textContent = state.briefIdx===2 ? 'Começar o treino' : 'Próximo';
 }
@@ -573,20 +594,20 @@ const cur = ()=> state.tiles.find(t=>t.id===state.order[state.i]);
 function missionOf(i){ return i<2 ? -1 : Math.floor((i-2)/MISSION_SIZE); }
 function missionRange(m){ const a = 2+m*MISSION_SIZE; return [a, Math.min(a+MISSION_SIZE, state.order.length)]; }
 function missionGoal(m){ const [a,b]=missionRange(m); const total=state.order.slice(a,b).filter(id=>state.tiles.find(t=>t.id===id).truth!=='desconhecido').length; return {total, goal:Math.ceil(total*.8)}; }
-const COACH = { p00:'<b>Treino 1.</b> Dê zoom (roda do mouse ou +) na linha clara, reta e estreita no centro, cortando a fazenda. Compare com as estradas: elas serpenteiam e continuam. Isso é uma pista. Arraste pra direita ou aperte →. Depois, toque nela pra ganhar o bônus de mira.', n03:'<b>Treino 2.</b> Só floresta. Aperte <b>F</b> pra ver em infravermelho: tudo vermelho, nenhum risco claro. Arraste pra esquerda ou aperte ←.' };
+const COACH = TOUCH ? { p00:'<b>Treino 1.</b> Faça a pinça pra dar zoom na linha clara, reta e estreita no centro, cortando a fazenda. Estradas serpenteiam e continuam; isso é uma pista. Arraste a foto pra direita ou toque em <b>É pista</b>. Depois, toque nela pra ganhar o bônus de mira.', n03:'<b>Treino 2.</b> Só floresta. Toque em <b>Infra</b>: tudo vermelho, nenhum risco claro. Arraste pra esquerda ou toque em <b>Não é pista</b>.' } : { p00:'<b>Treino 1.</b> Dê zoom (roda do mouse ou +) na linha clara, reta e estreita no centro, cortando a fazenda. Compare com as estradas: elas serpenteiam e continuam. Isso é uma pista. Arraste pra direita ou aperte →. Depois, clique nela pra ganhar o bônus de mira.', n03:'<b>Treino 2.</b> Só floresta. Aperte <b>F</b> pra ver em infravermelho: tudo vermelho, nenhum risco claro. Arraste pra esquerda ou aperte ←.' };
 
 function showTile(){
   const t = cur(); if(!t){ finishAll(); return; }
-  state.answered=false; state.phase='vote'; state.pendingVote=null; state.layer='nat'; state.before=false; setZoom(1,0,0);
+  state.answered=false; state.phase='vote'; state.pendingVote=null; state.layer='nat'; state.before=false; setZoom(1,0,0); state.side=false; $('stage').classList.remove('side'); $('t-side').setAttribute('aria-pressed',false);
   const card=$('card'); card.className='card'; card.style.transform=''; card.style.opacity='';
   void card.offsetWidth; card.classList.add('enter');
   $('img-after').src=`img/${t.id}_after.jpg`; $('img-fc').src=`img/${t.id}_after_fc.jpg`; $('img-before').src=t.date_before?`img/${t.id}_before.jpg`:'';
-  $('t-before').disabled=!t.date_before; $('t-before').textContent=t.date_before?t.date_before.slice(0,4):'sem 2023';
+  $('t-before').disabled=!t.date_before; $('t-side').disabled=!t.date_before; $('t-before').textContent=t.date_before?t.date_before.slice(0,4):'sem 2023';
   applyLayers();
   $('ov-coord').textContent=`${t.lat.toFixed(4)}, ${t.lon.toFixed(4)}`; $('ov-id').textContent=`janela ${t.id} · 1,92 km`;
   $('ov-date').textContent=t.date_after; $('ov-cloud').textContent=`nuvem ${t.cloud_after}%`; $('ov-cloud').className='chip';
   $('reveal').classList.remove('show'); $('verdict').className='verdict'; $('coach').classList.remove('show'); $('target-prompt').classList.remove('show');
-  $('mark-me').classList.remove('show'); $('mark-truth').classList.remove('show'); $('view').classList.remove('target'); $('view').classList.remove('revealed');
+  $('mark-me').classList.remove('show'); $('mark-truth').classList.remove('show'); $('view').classList.remove('target'); $('stage').classList.remove('revealed');
   ['b-no','b-yes','b-skip'].forEach(id=>$(id).disabled=false);
   const sw=$('sweep'); sw.classList.remove('go'); void sw.offsetWidth; sw.classList.add('go'); sfx.sweep();
   const tm=$('timer'); tm.className='timer'; void tm.offsetWidth; tm.classList.add('run'); state.t0=performance.now();
@@ -614,9 +635,11 @@ function applyLayers(){
   $('t-nat').setAttribute('aria-pressed', state.layer==='nat'&&!state.before); $('t-fc').setAttribute('aria-pressed', state.layer==='fc'&&!state.before); $('t-before').setAttribute('aria-pressed', state.before);
   const t=cur(); if(t) $('ov-date').textContent = state.before ? t.date_before+' · antes' : t.date_after;
 }
-function setLayer(l){ state.layer=l; applyLayers(); }
+function setLayer(l){ state.layer=l; applyLayers(); if(state.side) sideToggle(true); }
 function beforeDown(){ if($('t-before').disabled||state.before) return; state.before=true; applyLayers(); }
 function beforeUp(){ if(!state.before) return; state.before=false; applyLayers(); }
+function beforeToggle(){ if($('t-before').disabled) return; state.before=!state.before; applyLayers(); }
+function sideToggle(force){ const t=cur(); if(!t||!t.date_before) return; state.side = force===undefined ? !state.side : force; $('stage').classList.toggle('side', state.side); $('t-side').setAttribute('aria-pressed', state.side); if(state.side){ $('cmp-before').src=`img/${t.id}_before.jpg`; $('cmp-after').src = state.layer==='fc' ? `img/${t.id}_after_fc.jpg` : `img/${t.id}_after.jpg`; $('cmp-before-cap').textContent=t.date_before; $('cmp-after-cap').textContent=t.date_after+(state.layer==='fc'?' · infra':''); } }
 
 /* zoom como ferramenta */
 const layers=$('layers'); let ztipT;
@@ -648,6 +671,7 @@ function vote(v){
   ['b-no','b-yes','b-skip'].forEach(id=>$(id).disabled=true);
   const card=$('card'); card.classList.add(v==='yes'?'fly-right':v==='no'?'fly-left':'fly-down');
   setTimeout(()=>{ card.className='card enter'; card.style.transform=''; card.style.opacity='';
+    if(state.side) sideToggle(false);
     if (v==='yes' && (t.truth==='pista' || t.truth==='desconhecido')){ state.phase='target'; $('view').classList.add('target'); $('target-prompt').classList.add('show'); $('coach').classList.remove('show'); sfx.tick(); }
     else resolve(null);
   }, 380);
@@ -658,7 +682,7 @@ function target(e){
   resolve({fx,fy});
 }
 function resolve(aim){
-  state.phase='reveal'; state.answered=true; $('view').classList.remove('target'); $('view').classList.add('revealed'); $('target-prompt').classList.remove('show'); setZoom(1,0,0);
+  state.phase='reveal'; state.answered=true; $('view').classList.remove('target'); $('stage').classList.add('revealed'); $('target-prompt').classList.remove('show'); setZoom(1,0,0);
   const t=cur(), v=state.pendingVote; state.votes[t.id]=v; if(aim) state.votes[t.id+':aim']=[+aim.fx.toFixed(3),+aim.fy.toFixed(3)];
   if (missionOf(state.i)>=0) queueVote(t, v, aim, state.elapsed);
   const prevRank=rankFor(state.xp).name; const gains=[]; let total=0;
@@ -696,7 +720,7 @@ function next(){
   if(state.phase==='target'){ resolve(null); return; }
   if(!state.answered) return;
   const m = missionOf(state.i); state.i++; save();
-  if (m<0 && state.i===2){ showTile(); toast('✓','Treino concluído','Agora é pra valer: Missão 1, setor '+SECTORS[0]+'. O cronômetro de 8 s dá bônus, não penaliza.'); if(!net.player) askName(); return; }
+  if (m<0 && state.i===2){ showTile(); toast('✓','Treino concluído','Agora é pra valer: Missão 1, setor '+SECTORS[0]+'. Responder em menos de 8 s dá bônus, não penaliza.'); if(!net.player) askName(); return; }
   if (m>=0 && (state.i>=state.order.length || missionOf(state.i)!==m)){ debrief(m); return; }
   if (state.i>=state.order.length){ finishAll(); return; }
   showTile();
@@ -800,10 +824,10 @@ let dragging=false;
 })();
 $('b-no').onclick=()=>vote('no'); $('b-yes').onclick=()=>vote('yes'); $('b-skip').onclick=()=>vote('skip'); $('b-next').onclick=next;
 $('t-nat').onclick=()=>setLayer('nat'); $('t-fc').onclick=()=>setLayer('fc'); $('t-zin').onclick=()=>zoomBtn(1.5); $('t-zout').onclick=()=>zoomBtn(1/1.5); $('t-zlvl').onclick=()=>setZoom(1,0,0);
-$('t-before').addEventListener('pointerdown',beforeDown); $('t-before').addEventListener('pointerup',beforeUp); $('t-before').addEventListener('pointerleave',beforeUp); $('t-before').addEventListener('pointercancel',beforeUp); window.addEventListener('blur',beforeUp);
+$('t-before').onclick=beforeToggle; $('t-side').onclick=()=>sideToggle(); $('b-skip-aim').onclick=()=>{ if(state.phase==='target') resolve(null); };
 document.addEventListener('keydown', e=>{ if(e.repeat||!$('s-game').classList.contains('on')) return; const k=e.key.toLowerCase();
-  if(k==='arrowleft') vote('no'); else if(k==='arrowright') vote('yes'); else if(k==='arrowdown') vote('skip'); else if(k==='enter') next(); else if(k==='n') setLayer('nat'); else if(k==='f') setLayer(state.layer==='fc'?'nat':'fc'); else if(k==='b') beforeDown(); else if(k==='+'||k==='='||k==='arrowup') zoomBtn(1.5); else if(k==='-'||k==='_') zoomBtn(1/1.5); else if(k==='0') setZoom(1,0,0); });
-document.addEventListener('keyup', e=>{ if(e.key.toLowerCase()==='b') beforeUp(); });
+  if(k==='arrowleft') vote('no'); else if(k==='arrowright') vote('yes'); else if(k==='arrowdown') vote('skip'); else if(k==='enter') next(); else if(k==='n') setLayer('nat'); else if(k==='f') setLayer(state.layer==='fc'?'nat':'fc'); else if(k==='b') beforeDown(); else if(k==='s') sideToggle(); else if(k==='+'||k==='='||k==='arrowup') zoomBtn(1.5); else if(k==='-'||k==='_') zoomBtn(1/1.5); else if(k==='0') setZoom(1,0,0); });
+document.addEventListener('keyup', e=>{ if(e.key.toLowerCase()==='b') beforeUp(); }); window.addEventListener('blur',beforeUp);
 load().catch(err=>{ console.error(err); show('s-intro'); $('b-start').textContent='Tentar carregar de novo'; $('b-start').onclick=()=>location.reload(); $('b-skip-intro').disabled=true; toast('!','Falha ao carregar os recortes','Verifique a conexão e tente de novo.'); });
 })();
 </script>

@@ -206,6 +206,9 @@ export function createSurface(atlas,field,soilMap,[crowns,waves,groundCover,cano
  groundCover.anisotropy=4
  const uniforms={patchCenter:{value:new T.Vector2(1e6,1e6)},shadowPatch:{value:null},groundCover:{value:groundCover},soilMap:{value:soilMap},canopyAtlas:{value:canopyAtlas},atlas:{value:atlas},field:{value:field},crowns:{value:crowns},waves:{value:waves},elevation:{value:elevation},clockTime:{value:0},center:{value:new T.Vector2()}}
  const mesh=new T.Mesh(rings(),new T.ShaderMaterial({uniforms,vertexShader,fragmentShader}))
+ // Grid positions are offsets. The vertex shader centers them on the plane,
+ // so bounds derived from the raw grid would hide the terrain during turns.
+ mesh.frustumCulled=false
  const next=surveyArea(elevation,0xffce43),last=surveyArea(elevation,0x5effab)
  mesh.add(next,last)
  mesh.setZones=(target,radius,crossed,fade)=>{

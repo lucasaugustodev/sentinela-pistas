@@ -1,0 +1,132 @@
+body{min-height:100dvh;background:#06382e radial-gradient(ellipse at 50% 25%,#1c6757,transparent 65%)}
+#sky{touch-action:none}
+#hud{isolation:isolate}
+body[data-signal=idle] #sky{cursor:grab}
+body[data-signal=idle] #sky:active{cursor:grabbing}
+#analysis{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:12;backdrop-filter:blur(7px);background:transparent}
+#instructions{color:var(--pine);max-height:min(92dvh,780px);border:none;overflow:auto;touch-action:pan-y}
+#instructions::backdrop{background:#02292099;backdrop-filter:blur(6px)}
+#instructions li{padding-left:4px;margin:12px 0;line-height:1.42}
+#instructions ol{padding-inline-start:20px}
+#instructions li::marker{color:#076146;font-weight:800}
+#instructions p,#instructions details{font-size:13px}
+#instructions .row{margin:19px 0 10px;justify-content:space-between;flex-wrap:wrap}
+#instructions a{font-size:13px;font-weight:bold;color:#075743}
+#instructions summary{cursor:pointer;margin:10px 0}
+#instructions button{padding:12px 15px}
+#instructions #close{padding:6px 12px}
+#progress{display:block;background:#ffffff28;height:4px;border-radius:5px;overflow:hidden}
+#progress:after{content:"";display:block;height:100%;background:#ffce55;width:var(--progress,0%);transition:width .4s}
+#mapBox small{letter-spacing:1px}
+#guide{background:#05352be6;letter-spacing:.02em}
+#action{min-width:184px}
+#action:disabled{opacity:.9;cursor:wait}
+#nav button:disabled,#tools button:disabled{opacity:.64;cursor:default}
+#pin{border:0;box-shadow:none;background:none;line-height:1.25;padding:0;pointer-events:none;cursor:default}
+#pin>span{display:inline-block;box-shadow:0 2px 7px #051f2140}
+#pin i{background:#ffcf4c26}
+#pin:after{background:linear-gradient(var(--gold),#ffe88c30)}
+#pin:active{transform:translate(-50%,-100%)}
+#pin:enabled{pointer-events:auto;cursor:pointer}
+#tutorial{
+ position:fixed;z-index:3;top:92px;left:50%;transform:translateX(-50%);
+ width:min(372px,calc(100vw - 32px));padding:14px 18px 16px;border-radius:19px;
+ background:linear-gradient(112deg,#073d32fa,#062f28f7);box-shadow:0 8px 28px #0020153b;
+ border:1px solid #edfff242;pointer-events:none
+}
+#tutorial .row{gap:9px;margin-bottom:8px}
+#tutorial strong{font-size:20px;line-height:1.13;letter-spacing:-.4px}
+#tutorial p{color:#f4f6de;margin:5px 0 0;font-size:15px;line-height:1.35}
+#stepNo{display:grid;place-items:center;border-radius:50%;width:23px;height:23px;color:#053b2b;background:var(--gold);font-weight:900}
+#stepLabel{color:var(--aqua);letter-spacing:1.7px}
+#skipTutor{margin-left:auto;padding:6px 9px;background:#ffffff0e;color:#fff5d6;font-weight:600;font-size:12px;border-radius:10px}
+#skipTutor:hover{background:#ffffff25}
+body[data-signal=ready] #action{
+ background:#ffce4e;animation:receive 1.8s ease-out infinite
+}
+body[data-signal=ready] #pin i{background:#ffcf4c94;box-shadow:0 0 0 6px #fff4b433,0 0 25px #ffd751ac}
+body[data-signal=ready] #pin span{background:#fff5d5}
+body[data-signal=ready] #touch,body[data-signal=ready] #auto{visibility:hidden}
+body[data-signal=ready] #task{color:#ffdc77}
+body[data-signal=ready] #guide{color:#fff9e4}
+@keyframes receive{0%{box-shadow:0 4px 0 #bb8016,0 0 0 0 #ffdb63bf}70%,100%{box-shadow:0 4px 0 #bb8016,0 0 0 15px #ffdb6300}}
+@media(prefers-reduced-motion:reduce){body[data-signal=ready] #action{animation:none;outline:3px solid #ffedae;outline-offset:4px}}
+@media(pointer:coarse),(max-width:850px){
+ #shortcut{display:none}
+ #tutorial{top:151px;width:min(340px,calc(100vw - 28px));padding:10px 14px 13px;border-radius:16px}
+ #tutorial .row{margin-bottom:4px}
+ #tutorial strong{font-size:17px}
+ #tutorial p{font-size:14px;margin-top:4px}
+ #mapBox small{font-size:8px}
+ #map{width:80px;height:80px}
+ #mapBox{top:70px}
+ #stepNo{width:20px;height:20px;font-size:12px}
+ #stepLabel{font-size:10px}
+ #action{min-width:160px}
+ #guide{letter-spacing:0}
+ #pin span{font-size:12px;padding:4px 8px}
+ #pin i{width:19px;height:19px;margin-top:7px;border-width:3px}
+ #pin:after{height:17px}
+ #nav select{width:93px;max-width:93px;font-size:12px;padding-left:7px}
+ body[data-signal=ready] #tools{visibility:hidden}
+}
+@media(max-width:470px){
+ #tutorial{top:183px}
+ #guide{white-space:normal;max-width:95vw}
+ #tools{bottom:76px}
+}
+@media(max-width:375px){
+ #nav select{width:87px;font-size:11px}
+ #nav button{padding:8px 4px;min-width:29px}
+ #guide{font-size:10px}
+ #dial{top:74px}
+}
+@media(max-height:735px) and (orientation:portrait){
+ #tutorial{top:154px;padding:9px 12px 11px}
+ #tutorial strong{font-size:16px}
+ #tutorial p{font-size:13px}
+ #map{height:62px;width:70px}
+ #mapBox small{display:none}
+ #main{bottom:146px}
+ #guide{margin-bottom:5px}
+ #tools{bottom:70px}
+ #touch{bottom:79px}
+}
+@media(max-height:635px) and (orientation:portrait){
+ #tutorial{top:95px}
+ #mapBox,#goal{display:none}
+ #dial{top:66px}
+ #guide{display:none}
+ #main{bottom:144px}
+ #pin:after{height:6px}
+ #pin i{width:16px;height:16px;margin:6px auto}
+ #tools{bottom:67px}
+ #touch{bottom:72px}
+}
+@media(max-height:600px) and (orientation:landscape){
+ #tutorial{top:8px;padding:8px 12px;width:min(310px,42vw);border-radius:13px;left:45%}
+ #tutorial .row{margin:0}
+ #tutorial p{font-size:12px;margin-top:3px}
+ #tutorial strong,#stepNo,#dial{display:none}
+ #stepLabel{font-size:9px;letter-spacing:.6px}
+ #skipTutor{padding:4px 6px;font-size:10px}
+ #pin:after{height:8px}
+ #pin span{font-size:11px}
+ #main{bottom:14px}
+ #action{min-width:135px}
+}
+@media(max-width:810px) and (orientation:landscape) and (max-height:600px){
+ #tutorial{width:40vw;left:46%}
+ #nav select{display:none}
+ #stats div{padding:0 6px}
+ #stats b{font-size:14px}
+}
+@media(max-width:675px) and (orientation:landscape){
+ #nav{gap:2px}
+ #nav button{padding:7px 4px;min-width:27px}
+ #stats div:nth-child(3){display:none}
+ #tutorial{width:42vw;left:47%}
+ #pin i{width:15px;height:15px;margin:5px auto}
+}
+.radar #sky{width:100%;height:100%;object-fit:cover;background:#043d35}
+.radar #mapBox{display:none}

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Análise de satélite · Patrulha de Pistas</title>
+<link rel="stylesheet" href="analise.css">
+<script defer src="analise.js"></script>
+</head>
+<body>
+<main id="s-game" class="screen sheet" aria-labelledby="question">
+ <header>
+  <button id="leave" aria-label="Voltar ao voo sem votar" title="Voltar ao voo sem votar">← Voo</button>
+  <span class="mission"><b id="m-title">Treino</b> <span id="m-prog"></span></span>
+  <button id="journal">Diário</button>
+ </header>
+ <h1 id="question" tabindex="-1">Você vê uma pista de pouso?</h1>
+ <section id="stage">
+  <div id="view" class="view">
+   <div class="layers" id="layers"><img id="img-after" alt="Recorte Sentinel-2 em cor natural"><img id="img-fc" class="hidden" alt="Recorte Sentinel-2 em falsa cor (infravermelho)"><img id="img-before" class="hidden" alt="Mesmo recorte em 2023"></div>
+   <span class="date" id="ov-date"></span>
+   <div class="timer" id="timer"></div>
+   <span class="zoomtip" id="zoomtip">Arraste para mover</span>
+   <div id="img-status" role="status" hidden></div>
+   <div id="mark-me" class="mark me"></div><div id="mark-truth" class="mark truth"></div>
+  </div>
+  <div class="compare" id="compare"><figure><img id="cmp-before" alt="Imagem de 2023"><figcaption id="cmp-before-cap">2023</figcaption></figure><figure><img id="cmp-after" alt="Imagem atual"><figcaption id="cmp-after-cap">hoje</figcaption></figure></div>
+ </section>
+ <div class="panel">
+  <div class="toolbar">
+   <button id="t-nat" aria-pressed="true" title="Cor natural (N)">Natural</button>
+              <button id="t-fc" aria-pressed="false" title="Infravermelho: vegetação vermelha, solo exposto claro (F)">Infra</button>
+              <button id="t-before" aria-pressed="false" title="Alternar com a imagem de 2023 (B)">2023</button>
+   <button id="t-side" aria-pressed="false" title="2023 e hoje lado a lado (S)">Comparar</button>
+   <div class="zoom"><button id="t-zout" aria-label="Afastar">−</button><button id="t-zlvl" aria-label="Restaurar zoom">1×</button><button id="t-zin" aria-label="Aproximar">+</button></div>
+  </div>
+  <div class="tips" id="tips"></div>
+  <div class="actions" id="choices">
+   <button class="no" id="b-no">Não é pista<small>←</small></button>
+   <button class="skip" id="b-skip">Não sei<small>↓</small></button>
+   <button class="yes" id="b-yes">É pista<small>→</small></button>
+  </div>
+  <button id="b-skip-aim" hidden>Enviar sem marcar o ponto</button>
+  <footer><span>Sentinel-2 · 1,92 km</span><span id="xp-num"></span></footer>
+ </div>
+</main>
+<section id="reveal" class="sheet report" aria-labelledby="r-title" role="dialog" aria-modal="true" hidden>
+ <div class="eyebrow" id="outcome"></div>
+ <h2 id="r-title" tabindex="-1"></h2>
+ <p id="fb-text"></p>
+ <div class="gains" id="fb-gains"></div>
+ <div id="fb-model"></div>
+ <p class="fine" id="receipt" role="status"></p>
+ <button class="primary" id="b-next">Voltar ao voo</button>
+</section>
+<dialog id="logbook" class="sheet">
+ <header><h2>Diário de bordo</h2><button id="close-log">Fechar</button></header>
+ <div class="xpbar" id="xpbar"><div class="rank"><img id="rank-img" src="art/patente_recruta.jpg" alt="" onerror="this.style.display='none'"><span id="rank-name">Recruta</span></div><div class="bar"><i id="xp-fill"></i></div><span id="diary-xp"></span></div>
+ <div class="details"><small id="m-sector"></small><small id="streak"></small></div>
+ <div class="pips" id="pips"></div>
+     <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="diario">Diário</button><button role="tab" aria-selected="false" data-tab="patentes">Patentes</button><button role="tab" aria-selected="false" data-tab="conquistas">Conquistas</button><button role="tab" aria-selected="false" data-tab="ranking">Ranking</button>
+    </div>
+    <div class="tab on" id="tab-diario">
+       <div class="stats">
+        <div class="stat you"><b id="s-you">—</b><span>sua precisão</span></div>
+        <div class="stat model"><b id="s-model">—</b><span>radar</span></div>
+        <div class="stat"><b id="s-found">0</b><span>pistas reconhecidas</span></div>
+        <div class="stat"><b id="s-fixed">0</b><span>alarmes barrados</span></div>
+      </div>
+      <div class="sub">Diário de bordo</div>
+      <div class="log" id="log"></div>
+      <div class="sub">Mapa da célula</div>
+      <canvas id="map" width="640" height="456"></canvas>
+      <div class="legend"><span><i style="background:var(--line2)"></i>na fila</span><span><i style="background:var(--ok)"></i>acertou</span><span><i style="background:var(--bad)"></i>errou</span><span><i style="background:var(--dim)"></i>pulou</span><span><i style="background:var(--model)"></i>candidata</span></div>
+ <p class="fine">A precisão considera apenas respostas com gabarito. Imagens Copernicus Sentinel-2 via Earth Search. Modelo Sec365/sec365-snn-pistas.</p>
+     </div>
+    <div class="tab" id="tab-patentes"><div class="ranks" id="ranks"></div></div>
+    <div class="tab" id="tab-conquistas"><div class="badges" id="badges"></div></div>
+    <div class="tab" id="tab-ranking">
+      <div class="rank-list" id="rank-list"><div class="fine">carregando…</div></div>
+      <div class="sync" id="sync">—</div>
+ <p class="fine">Os pontos do ranking são calculados no servidor. O XP e as conquistas ficam neste navegador. Consulte o <a id="consensus" href="painel.html" target="_blank" rel="noopener">painel de consenso</a>.</p>
+       <button class="btn ghost sm" id="b-codename" style="margin-top:8px">Trocar codinome</button>
+    </div>
+ <div class="details"><button id="t-sound" aria-pressed="true">Som</button><button id="t-reset">Zerar progresso</button></div>
+</dialog>
+<section class="screen sheet report" id="s-debrief">
+     <div class="eyebrow" id="d-eyebrow">Missão concluída</div>
+    <h2 id="d-title">Relatório da missão</h2>
+    <p id="d-text"></p>
+    <div class="impact">
+      <div class="you"><b id="d-you">—</b><span>sua precisão nos recortes com gabarito</span></div>
+      <div class="mdl"><b id="d-model">—</b><span>precisão do radar nos mesmos recortes</span></div>
+      <div><b id="d-area">0 km²</b><span>de floresta que você revisou</span></div>
+      <div><b id="d-cand">0</b><span>candidatas reais avaliadas (sem gabarito)</span></div>
+    </div>
+    <div id="d-badges" class="newbadges"></div>
+ <button class="primary" id="b-next-mission"></button>
+ <button id="b-home">Voltar ao voo</button>
+</section>
+<dialog id="modal-name" class="sheet report">
+ <h2>Como quer aparecer no ranking?</h2>
+ <p>Os treinos ficam neste navegador. Nas missões, o jogo tenta enviar seus votos para o consenso. Seu codinome fica público.</p>
+ <form id="name-form">
+  <input id="codename" aria-label="Codinome" maxlength="24" placeholder="Gavião do Tapajós" autocomplete="off">
+  <button type="submit" class="primary" id="b-name-ok">Confirmar</button>
+  <button type="button" id="b-name-skip">Jogar sem nome</button>
+ </form>
+</dialog>
+<div class="toast" id="toast" role="status"><span id="toast-ico"></span><div><b id="toast-title"></b><div id="toast-text" style="font-size:13px;color:var(--muted)"></div></div></div>
+</body>
+</html>

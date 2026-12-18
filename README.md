@@ -2,7 +2,13 @@
 
 Jogo de ciência cidadã: o jogador olha recortes Sentinel-2 da Amazônia e diz se há uma pista de pouso. Um modelo de detecção faz a varredura e aponta candidatas; o jogador filtra os alarmes falsos. Pistas confirmadas longe do cadastro da ANAC são suspeitas de clandestinas.
 
-**Jogar:** https://lucasaugustodev.github.io/sentinela-pistas/ (GitHub Pages, estático, progresso salvo no navegador via localStorage).
+**[Jogar no GitHub Pages](https://lucasaugustodev.github.io/sentinela-pistas/)**
+
+O primeiro voo tem um guia de três passos. Para revê-lo, abra **?** e escolha **Rever tutorial**. O piloto automático segue o losango. Na área de recepção, o voo pausa até você tocar no marcador ou em **Analisar imagem**. As setas permitem pilotar e **Rota** retoma o piloto automático.
+
+Os pontos de rádio pertencem à simulação sobre dois cenários do Tapajós. Eles entregam fotos reais de diferentes locais da Amazônia. A identificação, as coordenadas e os votos sempre se referem ao recorte Sentinel-2 original. Os dois treinos ficam no navegador. Nas seis missões seguintes, o jogo tenta enviar as análises à API do painel.
+
+Cada navegador começa a versão de voo do zero. O progresso novo fica em `patrulha-voo-v1` e o guia em `patrulha-guia-voo-v1`. O jogador e a fila de votos pendentes continuam disponíveis. Reiniciar o voo só reposiciona o avião. Para zerar a partida, use o Diário durante uma análise.
 
 Pesquisa de dados em `docs/pesquisa-dados.md`. Proposta de gamificação em `docs/gamificacao.md`.
 
@@ -11,11 +17,26 @@ Pesquisa de dados em `docs/pesquisa-dados.md`. Proposta de gamificação em `doc
 ```
 model/      modelo SNN-Pistas (Hugging Face, Apache-2.0) + pipeline de rótulos e recortes
 pipeline/   build_demo.py: escolhe região, baixa recortes, roda o modelo, gera o jogo
-web/        index.html + data/tiles.json + img/*.jpg (o jogo, estático)
+voo/        fontes do voo 3D, avião, pintura, terreno e controles
+web/        index.html, voo/ com recursos e bundle, analise.* e painel.html
+web/data/   catálogo dos recortes originais de web/img/
+tests/      testes de integração do voo e da análise com API simulada
 docs/       pesquisa e notas de design
 ```
 
 ## Rodar
+
+Com Node.js e Chrome instalados, os arquivos publicados já estão em `web/`. Para alterar o voo, gere o bundle a partir dos fontes e inclua `web/voo/game.js` na mesma publicação.
+
+```powershell
+npm ci
+npm test
+npx http-server web -p 8322
+```
+
+`npm test` executa `npm run build` e testa as telas de computador e celular. O navegador de teste intercepta as requisições externas para evitar votos reais.
+
+## Regenerar os recortes
 
 ```powershell
 uv venv .venv
@@ -28,8 +49,6 @@ $env:PYTHONPATH="model/src"; .venv/Scripts/python.exe -m pistasnn.data.download_
 # demo (região com mais pistas do Intercept, ~70 recortes antes/depois)
 .venv/Scripts/python.exe pipeline/build_demo.py
 
-# jogar
-npx http-server web -p 8322
 ```
 
 ## Créditos
@@ -38,3 +57,5 @@ npx http-server web -p 8322
 - Pistas conhecidas: Intercept Brasil / NYT via Earth Genome (CC BY 4.0).
 - Cadastro de aeródromos: ANAC (dados abertos).
 - Modelo: Sec365/sec365-snn-pistas (Apache-2.0).
+- Relevo simulado com Copernicus DEM GLO-30 © DLR e.V. 2010–2014 e © Airbus Defence and Space GmbH 2014–2018, fornecido sob licença da União Europeia e ESA.
+- Motor 3D [Three.js](web/voo/THREE-LICENSE.txt).

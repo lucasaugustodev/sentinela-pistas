@@ -1,0 +1,121 @@
+/* Patrulha de Pistas · identidade Tapajós */
+:root {
+  --ground:#fff3cf; --ground2:#fff9e8; --surface:#fffdf3; --surface2:#e2edcf;
+  --line:#c4cfac; --line2:#8daa8c; --ink:#083f2e; --muted:#385b48; --dim:#50674f;
+  --accent:#096642; --accent2:#00a88c; --accent-ink:#fffced;
+  --ok:#08713e; --bad:#a53625; --model:#006c68; --model-bg:#d5eee1;
+  --shadow:0 12px 32px #123e2420; --sun:#ffbf22;
+}
+html {color-scheme:light}
+body {background:var(--ground)}
+.wrap {padding-top:12px}
+.top {min-height:70px;padding:0 0 10px;gap:12px}
+.brand h1 img,.mini {width:83px;height:auto;display:block;border-radius:0}
+.region,.topbtns,.topbtns a,.icbtn {display:flex;align-items:center}
+.region {display:none;gap:12px;font:600 16px var(--body)}
+.region img {width:37px;height:37px}
+.region span {color:var(--accent2)}
+.top:has(+ #s-intro.on) .region {display:flex}
+.top:has(+ #s-intro.on) h1 {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.topbtns a {font-weight:600;color:var(--accent);margin-right:12px;text-underline-offset:4px;text-decoration:none}
+.topbtns a:hover {text-decoration:underline}
+.icbtn {gap:7px;min-height:38px;border-radius:22px;padding:6px 13px;font:600 14px var(--body)}
+#t-sound::before {content:"";width:8px;height:8px;border-radius:50%;background:var(--dim)}
+#t-sound[aria-pressed=true]::before {background:#008766}
+.icbtn:hover,.btn.ghost:hover {background:#ffffff70}
+.btn,.btn.sm,.btn.ghost,.reveal .next {border-radius:32px}
+.btn:not(.ghost),.reveal .next {color:var(--accent-ink);background:var(--accent)}
+.hero {grid-template-columns:1fr 1.14fr;gap:5%;padding:8px 0 10px}
+.hero>div:first-child {padding-left:10px}
+.wordmark {display:block;width:min(75%,344px);height:auto;margin:0 0 24px -3%}
+.hero h2 {font-size:clamp(30px,3.12vw,46px);line-height:1.06;letter-spacing:-.045em;margin:10px 0 12px}
+.hero p {max-width:45ch;line-height:1.48;margin-bottom:22px}
+.hero .eyebrow {font-weight:500;letter-spacing:.11em;display:flex;align-items:center;gap:9px}
+.hero .eyebrow::before {content:"";width:26px;height:3px;background:#ecaa00}
+.hero .art {width:100%;max-width:610px;border-radius:48% 48% 26px 26px / 34% 34% 26px 26px;box-shadow:0 6px 0 #094630}
+.hero .art .tag {bottom:16px;left:18px;border-radius:20px;background:#073f30df;color:var(--ground);font-size:10px}
+#b-start {display:flex;gap:16px;align-items:center;box-shadow:0 4px 0 #033e2c}
+#b-start span {font-size:24px;line-height:1;color:var(--sun)}
+.facts {margin-top:38px;gap:0;padding:24px 0;border-top:1px solid var(--line)}
+.fact {background:none;padding:0 24px;border-color:var(--line);border-width:1px}
+.fact:first-child {border:0;padding-left:10px}
+.fact b {color:var(--accent);margin-bottom:6px}
+.fact span {display:block;font-size:15px}
+.fact small {font-size:11px}
+.brief,.debrief {padding:24px}
+.tabs button {letter-spacing:.01em;font-size:10px;font-weight:500}
+.tabs button[aria-selected=true] {font-weight:bold}
+.actions .yes {box-shadow:0 3px 0 #043423}
+.actions .no {background:var(--surface)}
+.coach {background:var(--surface);border-color:var(--line)}
+.rbox,.modal .box {border:1px solid var(--line);box-shadow:0 18px 65px #03291e52}
+.modal .row {flex-wrap:wrap}
+.stage .card,.target-prompt {--accent:var(--sun);--accent-ink:#153925;--bad:#ff9981}
+.stage.side .toolbar button {color:var(--ink)}
+.stage.side .toolbar button[aria-pressed=true] {color:var(--accent-ink)}
+.consenso .mini {width:126px;margin-bottom:20px}
+.consenso input {min-width:0;width:min(100%,340px)}
+.consenso .fine {max-width:100%}
+.consenso .tbl {background:var(--surface)}
+.consenso th {background:var(--surface2)}
+@media(min-width:901px) {
+  main.game {grid-template-columns:minmax(0,1fr) 350px}
+  main.game>div:first-child {width:min(100%,max(450px,calc(100dvh - 290px)));justify-self:center}
+}
+@media(max-width:900px) {
+  .hero {grid-template-columns:1fr;gap:26px;text-align:center}
+  .hero>div:first-child {padding:0}
+  .wordmark {width:min(64vw,280px);margin:5px auto 22px}
+  .hero .cta,.hero .eyebrow {justify-content:center}
+  .hero p,.hero .art,.resume {margin-inline:auto}
+  .hero .art {aspect-ratio:1.6;max-width:650px;border-radius:24px}
+  .hero .art img {object-position:50% 29%}
+  .topbtns a {font-size:13px;margin-right:2px}
+  .xpbar {order:3;flex-basis:100%;max-width:none}
+  .brief,.debrief {padding:10px 2px}
+}
+@media(max-width:600px) {
+  .top {gap:8px;min-height:48px}
+  .brand h1 img {width:64px}
+  .region {font-size:13px;gap:6px}
+  .region img {width:28px;height:28px}
+  .topbtns a {font-size:12px}
+  .icbtn {padding:5px 9px;font-size:13px}
+  .top:has(+ #s-intro.on) .topbtns a {display:none}
+  .hero h2 {font-size:clamp(25px,7.3vw,36px)}
+  .hero p {font-size:16px;padding:0 4px;line-height:1.42;margin-bottom:18px}
+  .hero .cta {gap:8px}
+  .hero .cta .btn {padding:13px 16px;font-size:15px}
+  #b-start {gap:7px}
+  .hero .art {aspect-ratio:1.32}
+  .facts {padding:0;margin-top:25px}
+  .fact,.fact:first-child {border:0;border-bottom:1px solid var(--line);padding:18px 10px}
+  .toolbar button {color:var(--ink)}
+  .toolbar button[aria-pressed=true] {background:var(--accent);color:var(--accent-ink)}
+  .tabs button {padding-inline:1px}
+}
+@media(max-width:365px) {
+  .region {gap:4px}
+  .region {font-size:11px}
+  .topbtns a {max-width:62px;line-height:1.1}
+  .hero .cta .btn {padding-inline:11px}
+  .resume {grid-template-columns:1fr auto}
+  .resume img {display:none}
+}
+.brand img {box-shadow:none}
+.wordmark,.mini,.brand h1 img {mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(transparent,#000 1.5%,#000 98%,transparent);mask-composite:intersect}
+.reveal .gain {color:var(--ink);background:#fff1c6}
+.dial path:first-child {stroke:var(--line)}
+#dial-arc {stroke:var(--model)}
+.card .verdict,.card .mark {--ok:#8cff9f;--model:#94ffff}
+.hud .right {flex-shrink:0}
+.hud h2 {min-width:0}
+@media(max-width:600px) {
+  .top {margin-bottom:8px}
+  .hud {gap:6px}
+  .hud .right {gap:6px}
+  .hud h2 small {letter-spacing:.02em}
+  .actions button {min-height:60px;padding:14px 4px}
+  .region {white-space:nowrap}
+  .stage.side .toolbar button[aria-pressed=true] {color:var(--accent-ink)}
+}

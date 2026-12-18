@@ -34,10 +34,13 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .fine{font-size:12px;color:var(--muted)}
 input{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-width:320px}
 </style>
+<link rel="stylesheet" href="floresta.css">
+<link rel="icon" href="art/voo.svg">
 </head>
-<body>
+<body class="consenso">
 <div class="wrap">
-  <div class="eyebrow">Patrulha de Pistas · painel público</div>
+  <a href="./"><img class="mini" src="art/marca-07c.png" alt="Patrulha de Pistas"></a>
+  <div class="eyebrow">Painel público</div>
   <h1>Consenso das candidatas a pista de pouso</h1>
   <p>Cada linha é uma janela de 1,28 km onde o radar (rede neural sobre Sentinel-2) disparou e não existe pista conhecida num raio de 1 km. Os jogadores votam; o voto é ponderado pela precisão de cada um nos recortes de controle. Uma candidata vira <b class="pista_provavel">pista provável</b> com 3 ou mais votos e 70% ou mais do peso dizendo "pista". Isso é triagem para verificação, não prova de ilegalidade.</p>
   <div class="tools">

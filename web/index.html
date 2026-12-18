@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0C1816">
+<meta name="theme-color" content="#fff3cf">
 <title>Patrulha de Pistas</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
@@ -319,30 +319,33 @@ canvas#map{margin-top:10px}
   .log{grid-template-columns:repeat(6,1fr);gap:5px}.th{border-radius:6px}
 }
 </style>
+<link rel="stylesheet" href="floresta.css">
+<link rel="icon" href="art/voo.svg">
 </head>
 <body>
 <div class="wrap">
 <header class="top">
-  <div class="brand"><img src="art/emblema.png" alt="" onerror="this.style.display='none'"><div><h1>Patrulha de Pistas</h1><small>ciência cidadã · Amazônia · Sentinel-2</small></div></div>
+  <div class="brand"><h1><img src="art/marca-07c.png" alt="Patrulha de Pistas"></h1><span class="region"><img src="art/voo.svg" alt=""> Ciência cidadã <span>·</span> Amazônia</span></div>
   <div class="xpbar" id="xpbar" hidden><div class="rank"><img id="rank-img" src="art/patente_recruta.jpg" alt="" onerror="this.style.display='none'"><span id="rank-name">Recruta</span></div><div class="bar"><i id="xp-fill"></i></div><span class="num" id="xp-num">0 XP</span></div>
-  <div class="topbtns"><button class="icbtn" id="t-sound" aria-pressed="true" title="Som">som</button><button class="icbtn" id="t-reset" title="Zerar progresso">zerar</button></div>
+  <div class="topbtns"><a href="painel.html">Painel de consenso</a><button class="icbtn" id="t-sound" aria-pressed="true" title="Som" aria-label="Som">Som</button><button class="icbtn" id="t-reset" title="Zerar progresso">Zerar</button></div>
 </header>
 
 <!-- ===================== INTRO ===================== -->
 <section class="screen on" id="s-intro">
   <div class="hero">
     <div>
-      <div class="eyebrow">Missão aberta · bacia do Tapajós</div>
-      <h2>Ache as pistas de pouso <em>clandestinas</em> da Amazônia sem sair de casa.</h2>
-      <p>Pistas escondidas na mata são a logística do garimpo ilegal. Um satélite grátis fotografa a Amazônia inteira a cada 5 dias e uma rede neural aponta suspeitas. Mas ela se confunde com estrada, rio e garimpo. Você é o filtro humano.</p>
-      <div class="cta"><button class="btn" id="b-start">Receber o briefing</button><button class="btn ghost" id="b-skip-intro">Já sei jogar</button></div>
+      <img class="wordmark" src="art/marca-07c.png" alt="Patrulha de Pistas" width="598" height="461">
+      <div class="eyebrow">Missão 01 · Bacia do Tapajós</div>
+      <h2>É pista ou <em>margem de rio?</em></h2>
+      <p>Investigue imagens reais de satélite e ajude a identificar possíveis pistas de pouso usadas pelo garimpo ilegal na Amazônia.</p>
+      <div class="cta"><button class="btn" id="b-start">Começar missão <span aria-hidden="true">→</span></button><button class="btn ghost" id="b-skip-intro">Já sei jogar</button></div>
       <div class="resume" id="resume" hidden>
         <img id="resume-img" src="art/patente_recruta.jpg" alt="" onerror="this.style.display='none'">
         <div><b id="resume-title">Patrulha em andamento</b><span id="resume-text">—</span></div>
         <button class="btn sm" id="b-resume">Continuar</button>
       </div>
     </div>
-    <div class="art"><img src="art/hero.jpg" alt="Satélite sobre a Amazônia destacando um recorte com pista de pouso" onerror="this.parentElement.style.display='none'"><span class="tag">ilustração · imagens reais no jogo</span></div>
+    <div class="art"><img src="art/tapajos.webp" alt="Satélite sobre a floresta, um rio sinuoso e uma pista de pouso" width="1254" height="1254" onerror="this.parentElement.style.display='none'"><span class="tag">Ilustração · Tapajós</span></div>
   </div>
   <div class="facts">
     <div class="fact"><b>2.869</b><span>pistas de pouso mapeadas na Amazônia</span><small>MapBiomas, v2.1 (2025)</small></div>

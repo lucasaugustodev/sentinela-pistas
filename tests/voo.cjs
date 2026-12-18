@@ -79,6 +79,23 @@ async function testFlight(browser, origin, mobile) {
     const gone = id => page.locator(id).waitFor({ state: 'hidden' })
     const status = () => page.getAttribute('body', 'data-signal')
     const autopilot = () => page.getAttribute('#auto', 'aria-pressed')
+    async function checkFlightBounds() {
+      const { sky, hud, buffer, expected } = await page.evaluate(() => {
+        const canvas = document.querySelector('#sky')
+        const bounds = el => {
+          const { left, top, right, bottom } = el.getBoundingClientRect()
+          return [left, top, right, bottom]
+        }
+        const ratio = Math.min(devicePixelRatio, 1.45)
+        return {
+          sky: bounds(canvas), hud: bounds(document.querySelector('#hud')),
+          buffer: [canvas.width, canvas.height],
+          expected: [canvas.clientWidth, canvas.clientHeight].map(v => Math.floor(v * ratio))
+        }
+      })
+      assert.deepEqual(sky, hud, 'O cenário precisa cobrir toda a tela atrás dos controles')
+      assert.deepEqual(buffer, expected, 'A resolução do voo ficou desatualizada')
+    }
     async function rotate(size) {
       await page.setViewportSize(size)
       await page.waitForFunction(({ width, height }) => innerWidth === width && innerHeight === height, size)
@@ -86,6 +103,7 @@ async function testFlight(browser, origin, mobile) {
       if (size.width > size.height) await gone('#rotateHint')
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
       assert.ok(await page.isHidden('#rotateHint'), 'A dica reapareceu depois de girar o celular')
+      await checkFlightBounds()
     }
     async function photoCount() {
       const value = (await page.textContent('#photoCount')).trim()
@@ -269,7 +287,19 @@ async function testFlight(browser, origin, mobile) {
     await enterGame('skip')
     if (mobile) {
       await page.waitForSelector('#rotateHint')
-      await rotate(landscape)
+      // Na horizontal, a barra do navegador pode recolher e deslocar o documento.
+      await rotate({ width: 752, height: 335 })
+      await rotate({ width: 752, height: 383 })
+      await page.evaluate(() => {
+        document.body.style.minHeight = 'calc(100dvh + 48px)'
+        window.scrollTo(0, 48)
+      })
+      assert.equal(await page.evaluate(() => scrollY), 48)
+      await checkFlightBounds()
+      await page.evaluate(() => {
+        window.scrollTo(0, 0)
+        document.body.style.removeProperty('min-height')
+      })
       await rotate(viewport)
       assert.equal(await status(), 'idle')
     }

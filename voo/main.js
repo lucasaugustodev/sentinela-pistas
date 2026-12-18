@@ -5,28 +5,32 @@ import {sectors,matchesMap,terrain} from './setores.js'
 import * as T from 'three'
 const $=id=>document.getElementById(id), PI=Math.PI, clamp=T.MathUtils.clamp, V=T.Vector3
 const file=n=>'voo/'+n
-const gl=$('sky').getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})
-const renderer=gl?new T.WebGLRenderer({canvas:$('sky'),context:gl}):null
+const canvas=$('sky')
+const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})
+const renderer=gl?new T.WebGLRenderer({canvas,context:gl}):null
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.3,45000)
-let clearBelow,dirty=true
+let clearBelow,dirty=true,viewWidth=0,viewHeight=0,pixelRatio=0
 function resize(){
- dirty=true
- // Let CSS size the canvas. A fixed landscape width left on the element
- // can expand the mobile viewport when the device returns to portrait.
- const {clientWidth:w,clientHeight:h}=document.documentElement
+ // The fixed flight surface can change size independently of the document
+ // when the mobile browser shows or hides its toolbar.
+ const {clientWidth:w,clientHeight:h}=canvas
  if(!w||!h)return
+ const ratio=Math.min(devicePixelRatio,1.45)
+ if(w===viewWidth&&h===viewHeight&&ratio===pixelRatio)return
+ viewWidth=w;viewHeight=h;pixelRatio=ratio;dirty=true
  camera.aspect=w/h; camera.fov=camera.aspect<1?68:56
  camera.updateProjectionMatrix()
  if(renderer){
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(w,h,false)
+  renderer.setDrawingBufferSize(w,h,ratio)
  }else{
-  $('sky').width=w;$('sky').height=h
+  canvas.width=w;canvas.height=h
  }
  measureControls()
 }
 function measureControls(){
- clearBelow=1-2*($('main').getBoundingClientRect().top-15)/innerHeight
+ clearBelow=1-2*($('main').getBoundingClientRect().top-15)/viewHeight
 }
+if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas)
 onresize=resize;resize()
 scene.background=new T.Color(0xffefc7)
 scene.fog=new T.FogExp2(0xc9e4d4,.000165)
@@ -315,7 +319,7 @@ function simulate(dt){
 }
 // Allow a walkaround before launch. The flight camera takes over on start.
 const orbit={yaw:.70,elevation:.39,mix:1,drag:null}
-const canvas=$('sky'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 canvas.onpointerdown=e=>{
  if(!ready||blocked()||started||cam!==0||!e.isPrimary||e.button!==0)return
  canvas.setPointerCapture(e.pointerId)
@@ -324,8 +328,8 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
  const d=orbit.drag
  if(!d||e.pointerId!==d.id||started||cam!==0)return
- orbit.yaw=d.yaw+(e.clientX-d.x)*PI*1.6/Math.min(900,innerWidth)
- orbit.elevation=clamp(d.elevation+(e.clientY-d.y)*2.2/innerHeight,-.055,1.08)
+ orbit.yaw=d.yaw+(e.clientX-d.x)*PI*1.6/Math.min(900,viewWidth)
+ orbit.elevation=clamp(d.elevation+(e.clientY-d.y)*2.2/viewHeight,-.055,1.08)
 }
 canvas.onlostpointercapture=()=>{orbit.drag=null}
 // Keep the projected outline clear of the controls, even on short screens.
@@ -394,18 +398,18 @@ function hud(){
   label(pin.firstChild,inside?'✓ '+area(latest+1)+' liberada':direction+area(mission.received+1)+' · '+(distance<1000?Math.ceil(distance)+' m':(distance/1000).toFixed(1).replace('.',',')+' km'))
   pin.children[1].style.opacity=visible||!gl?1:.4
   const margin=pin.offsetWidth/2+10,h=pin.offsetHeight+10
-  let px=innerWidth*(visible?.5+focus.x*.5:!gl?.5:Math.sin(angle)>0?.82:.18)
-  let py=innerHeight*(visible?clamp(.5-focus.y*.5,.32,.46):.46)
-  if(inside){px=innerWidth/2;py=.34*innerHeight}
+  let px=viewWidth*(visible?.5+focus.x*.5:!gl?.5:Math.sin(angle)>0?.82:.18)
+  let py=viewHeight*(visible?clamp(.5-focus.y*.5,.32,.46):.46)
+  if(inside){px=viewWidth/2;py=.34*viewHeight}
   if(guided)py=Math.max(py,tip.getBoundingClientRect().bottom+h)
   // Route labels stay outside the verdict control, chart and first-flight hint.
   const left=$('goal').getBoundingClientRect(),right=$('mapBox').getBoundingClientRect()
   const hint=tip.hidden||guided?left:tip.getBoundingClientRect()
-  if(innerWidth>innerHeight){
-   const minX=Math.max(hint.right,left.right)+margin,maxX=(right.left||innerWidth)-margin
-   px=minX<maxX?clamp(px,minX,maxX):innerWidth/2
+  if(viewWidth>viewHeight){
+   const minX=Math.max(hint.right,left.right)+margin,maxX=(right.left||viewWidth)-margin
+   px=minX<maxX?clamp(px,minX,maxX):viewWidth/2
   }else{
-   px=clamp(px,margin,innerWidth-margin)
+   px=clamp(px,margin,viewWidth-margin)
    if(px<Math.max(hint.right,left.right)+margin)py=Math.max(py,Math.max(hint.bottom,left.bottom)+h)
    if(px>right.left-margin)py=Math.max(py,right.bottom+h)
   }

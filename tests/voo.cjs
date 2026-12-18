@@ -74,9 +74,52 @@ async function testFlight(browser, origin, mobile) {
     const api = await simulateNetwork(page, origin)
     const frame = page.frameLocator('#analysis')
     const press = (id, scope = page) => scope.locator(id)[mobile ? 'tap' : 'click']()
-    const ready = () => page.waitForSelector('#action:enabled', { timeout: 25000 })
     const gone = id => page.locator(id).waitFor({ state: 'hidden' })
     const signal = 'body[data-signal="ready"]'
+    async function stillOnGround() {
+      assert.ok(await page.isHidden('#tutorial'), 'O guia apareceu por cima da abertura')
+      assert.ok(await page.isHidden('#analysis'))
+      const status = await page.getAttribute('body', 'data-signal')
+      assert.ok(!['flying', 'ready', 'paused'].includes(status), 'Atalho de voo ativo durante a abertura')
+    }
+    async function enterGame(path) {
+      await page.waitForSelector('#s-intro')
+      await stillOnGround()
+      assert.match(await page.innerText('#s-intro'), /pista/i)
+      if (path === 'briefing') {
+        // As setas não pilotam por baixo da abertura. Enter só ativa o botão focado.
+        await page.keyboard.press('ArrowLeft')
+        await stillOnGround()
+        await page.locator('#b-start').press('Enter')
+        await page.waitForSelector('#s-brief')
+        await stillOnGround()
+        const first = await page.innerText('#s-brief')
+        await page.keyboard.press('w')
+        await stillOnGround()
+        await press('#b-brief-next')
+        const second = await page.innerText('#s-brief')
+        assert.notEqual(second, first)
+        await stillOnGround()
+        await press('#b-brief-back')
+        assert.equal(await page.innerText('#s-brief'), first)
+        await page.locator('#b-brief-next').press('Enter')
+        assert.equal(await page.innerText('#s-brief'), second)
+        await stillOnGround()
+        await press('#b-brief-next')
+        const third = await page.innerText('#s-brief')
+        assert.ok(third !== first && third !== second)
+        assert.match([first, second, third].join(' '), /satélite|Sentinel/i)
+        await stillOnGround()
+        await page.locator('#b-brief-next').press('Enter')
+      } else {
+        await press(path === 'resume' ? '#b-resume' : '#b-skip-intro')
+      }
+      await gone('#s-intro')
+      await gone('#s-brief')
+      await page.waitForSelector('#action:enabled', { timeout: 25000 })
+      assert.equal(await page.getAttribute('body', 'data-signal'), 'idle', 'O voo começou sem comando')
+      assert.equal(await page.locator('body.radar').count(), 0, 'O teste exige o voo 3D')
+    }
     async function fly(guided = false) {
       await press('#action')
       if (guided) assert.equal(await page.innerText('#stepNo'), '2')
@@ -112,15 +155,14 @@ async function testFlight(browser, origin, mobile) {
       }
     }, veteran)
     await page.goto(origin + '/web/')
-    await ready()
-    assert.equal(await page.locator('body.radar').count(), 0, 'O teste exige o voo 3D')
+    await enterGame(mobile ? 'skip' : 'briefing')
     await page.waitForSelector('#tutorial')
     assert.equal(await page.innerText('#stepNo'), '1')
     await press('#skipTutor')
     await gone('#tutorial')
     assert.equal(await page.evaluate(k => localStorage.getItem(k), guide), '1')
     await page.reload()
-    await ready()
+    await enterGame('skip')
     assert.ok(await page.isHidden('#tutorial'))
     assert.equal(Number(await page.innerText('#xp')), 0)
     if (mobile) {
@@ -146,16 +188,22 @@ async function testFlight(browser, origin, mobile) {
     assert.equal(Number(await page.innerText('#xp')), trained.xp)
     assert.equal(api.attempts.length, 0, 'Treino não deve enviar votos')
     assert.deepEqual(await read(page, outbox) ?? [], [])
-    console.log(viewport.width, 'tutorial, recarga, sinal, treino e retorno ao voo OK')
+    console.log(viewport.width, 'abertura, tutorial, recarga, sinal, treino e retorno ao voo OK')
 
-    if (!mobile) {
+    if (mobile) {
+      await page.reload()
+      await enterGame('resume')
+      assert.ok(await page.isHidden('#tutorial'))
+      assert.equal(Number(await page.innerText('#xp')), trained.xp)
+      assert.equal((await read(page, progress)).i, 1)
+    } else {
       const player = { id: '064239b6-d089-42b2-8922-e27819e88710', codename: 'Teste', synced: true }
       await page.evaluate(({ progress, veteran, player }) => {
         localStorage.setItem(progress, JSON.stringify(veteran))
         localStorage.setItem('patrulha-player', JSON.stringify(player))
       }, { progress, veteran, player })
       await page.reload()
-      await ready()
+      await enterGame('resume')
       assert.ok(await page.isHidden('#tutorial'))
       assert.equal(Number(await page.innerText('#xp')), veteran.xp)
       await fly()
@@ -173,7 +221,7 @@ async function testFlight(browser, origin, mobile) {
       assert.equal(queue[0].vote, 'no')
       assert.equal(api.sent.length, 0)
       await page.reload()
-      await ready()
+      await enterGame('resume')
       assert.deepEqual(await read(page, outbox), queue)
       assert.equal(Number(await page.innerText('#xp')), saved.xp)
       api.online = true

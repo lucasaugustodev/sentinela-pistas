@@ -1,6 +1,99 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Patrulha de Pistas • Voo sobre o Tapajós</title>
-<link rel="icon" href="art/voo.svg"><link rel="stylesheet" href="voo/piloto.css"><link rel="stylesheet" href="voo/guia.css"></head>
+<meta name="theme-color" content="#fff3cf">
+<meta name="description" content="Sobrevoe o Tapajós e investigue fotos reais de satélite para ajudar a identificar possíveis pistas de pouso na Amazônia.">
+<link rel="icon" href="art/voo.svg">
+<link rel="stylesheet" href="voo/piloto.css">
+<link rel="stylesheet" href="voo/guia.css">
+<link rel="stylesheet" href="abertura.css">
+</head>
 <body>
+<main id="abertura">
+ <div class="base">
+  <header>
+   <div class="origem"><img src="art/voo.svg" alt=""> Ciência cidadã <span>·</span> Amazônia</div>
+   <a class="painel" href="painel.html" target="_blank" rel="noopener">Painel de consenso</a>
+   <button id="som-inicio" aria-pressed="false" disabled>Som</button>
+  </header>
+  <section id="s-intro" aria-labelledby="intro-title">
+   <div class="hero">
+    <div class="capa">
+     <h1><img class="marca" src="art/marca-07c.png" alt="Patrulha de Pistas" width="598" height="461"></h1>
+     <div class="chamada">Missão 01 · Bacia do Tapajós</div>
+     <h2 id="intro-title" tabindex="-1">É pista ou <em>margem de rio?</em></h2>
+     <p>Sobrevoe o Tapajós e investigue fotos reais de satélite para ajudar a identificar possíveis pistas de pouso ligadas ao garimpo ilegal na Amazônia.</p>
+     <div class="jogar">
+      <button id="b-resume" class="avancar" hidden>Continuar voo</button>
+      <button id="b-start" class="avancar">Começar missão</button>
+      <button id="b-skip-intro">Já sei jogar</button>
+     </div>
+     <p id="progresso-voo" hidden></p>
+    </div>
+    <figure class="paisagem">
+     <img src="art/tapajos.webp" width="1254" height="1254" fetchpriority="high" alt="Um satélite sobre o rio, a floresta e uma pequena pista de pouso ao pôr do sol">
+     <figcaption>Ilustração · Tapajós</figcaption>
+    </figure>
+   </div>
+   <div class="dados">
+    <div><b>2.869</b>pistas mapeadas na Amazônia<a href="https://brasil.mapbiomas.org/wp-content/uploads/sites/4/2025/11/MapBiomas_cop30_06.11_v2.pdf#page=39" target="_blank" rel="noopener">MapBiomas · levantamento de 2023</a></div>
+    <div><b>456</b>delas ficavam a até 5 km de um garimpo<a href="https://brasil.mapbiomas.org/wp-content/uploads/sites/4/2025/11/MapBiomas_cop30_06.11_v2.pdf#page=39" target="_blank" rel="noopener">MapBiomas · levantamento de 2023</a></div>
+    <div><b>12</b>dos 72 recortes do jogo ainda não têm gabarito<a class="painel" href="painel.html" target="_blank" rel="noopener">Ver painel de consenso ↗</a></div>
+   </div>
+  </section>
+  <section id="s-brief" hidden aria-label="Apresentação da missão">
+   <div class="indice">
+    <span class="chamada" id="etapa"></span>
+    <span class="tracos" aria-hidden="true"><i></i><i></i><i></i></span>
+    <button id="pular-apresentacao">Pular introdução</button>
+   </div>
+   <article>
+    <div>
+     <h2 tabindex="-1">Por que procurar <em>pistas na mata?</em></h2>
+     <p>Em áreas isoladas da Amazônia, aviões levam combustível e equipamentos ao garimpo ilegal e transportam o ouro na volta.</p>
+     <p>Uma pista de terra pode aparecer na foto de satélite como uma linha clara entre as árvores. <strong>Seu desafio é distinguir essa faixa de uma estrada ou de uma praia de rio.</strong></p>
+     <p class="nota">Uma pista de pouso pode ter vários usos. A imagem sozinha não prova atividade ilegal.</p>
+    </div>
+    <figure class="paisagem">
+     <img src="art/patrulha-aerea.jpg" width="1080" height="760" alt="O avião amarelo e verde da Patrulha sobrevoa o Tapajós no jogo">
+     <figcaption>Voo simulado · Tapajós</figcaption>
+    </figure>
+   </article>
+   <article hidden>
+    <div>
+     <h2 tabindex="-1">O que acontece <em>com seu voto?</em></h2>
+     <p>O radar usa inteligência artificial para procurar pistas nas imagens do satélite Sentinel-2. Às vezes ele confunde uma estrada reta com uma pista.</p>
+     <p>Você analisa a foto <strong>antes de ver a resposta do radar</strong>. Algumas imagens têm resposta conhecida e ajudam a medir sua precisão. Outras ainda estão em análise.</p>
+    </div>
+    <ol class="fluxo">
+     <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="9" stroke-dasharray="4 4"/><path d="m20 20 10-7"/><circle cx="20" cy="20" r="2"/></svg><div><b>Radar</b>O sistema seleciona possíveis pistas para revisão.</div></li>
+     <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 20Q20-5 38 20Q20 45 2 20Z"/><circle cx="20" cy="20" r="7"/></svg><div><b>Sua análise</b>Escolha “É pista”, “Não é pista” ou “Não sei”.</div></li>
+     <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="9" cy="11" r="5"/><circle cx="31" cy="11" r="5"/><circle cx="20" cy="30" r="5"/><path d="M14 11h12M12 15l6 10M28 15l-6 10"/></svg><div><b>Consenso</b>A partir de três votos de sim ou não, o painel verifica se há acordo. A precisão de cada jogador dá peso ao voto.</div></li>
+     <li><svg viewBox="0 0 40 40" aria-hidden="true"><path d="m4 10 10-5 12 5 10-5v25l-10 5-12-5-10 5ZM14 5v25m12-20v25"/></svg><div><b>Coordenadas para revisão</b>Equipes de monitoramento podem baixar a lista de locais no painel e verificar cada caso.</div></li>
+    </ol>
+   </article>
+   <article hidden>
+    <div>
+     <h2 tabindex="-1">Como fazer <em>a patrulha?</em></h2>
+     <p>O piloto automático segue o losango amarelo. Quando o voo pausar, toque em <strong>Analisar imagem</strong>.</p>
+     <p>O voo é simulado. Cada sinal traz uma <strong>foto real da região</strong>. Use o zoom para procurar uma faixa reta, estreita e de largura constante. Se vir uma pista, marque o local na foto.</p>
+     <p class="nota">Os dois primeiros recortes são de treino. Depois, seus votos nas possíveis pistas ajudam a formar o consenso.</p>
+    </div>
+    <div class="amostra">
+     <div class="foto"><img id="exemplo" src="img/p00_after.jpg" alt="Recorte de treino em cores naturais" width="384" height="384"></div>
+     <div class="camadas" role="group" aria-label="Testar as camadas do satélite">
+      <button aria-pressed="true" data-photo="after">Natural</button>
+      <button aria-pressed="false" data-photo="after_fc">Infra</button>
+      <button aria-pressed="false" data-photo="before">2023</button>
+     </div>
+     <p id="dica-camada" aria-live="polite">Experimente o infravermelho e compare com a foto de 2023.</p>
+    </div>
+   </article>
+   <nav aria-label="Navegar pela introdução">
+    <button id="b-brief-back">Voltar</button>
+    <button id="b-brief-next" class="avancar">Próximo</button>
+   </nav>
+  </section>
+ </div>
+</main>
 <canvas id="sky"></canvas><div id="hud">
 <div class="panel row" id="brand"><img alt="Patrulha de Pistas" id="logo" src="art/marca-07c.png"><div><small>Patrulha aérea</small><b id="place">Tapajós</b></div></div>
 <div id="goal"><small id="count">PREPARANDO</small><b id="task">Carregando mapa…</b><div id="progress"></div></div>
@@ -24,9 +117,9 @@
   <li><b>Procure uma pista de pouso.</b> Amplie a foto, veja o infravermelho ou compare com 2023. Responda É pista, Não é pista ou Não sei. Se encontrar uma pista, indique onde ela está.</li></ol>
   <p>O voo é uma simulação. Nos pontos de sinal, você recebe imagens reais de diferentes locais da Amazônia. Baseie seu voto na foto do satélite.</p>
   <p id="shortcut">Setas ou WASD pilotam. C troca a câmera, R alterna a rota, F acelera o tempo e P pausa o voo.</p>
-  <div class="row"><button id="replay">Rever tutorial</button><a href="painel.html" target="_blank" rel="noopener">Painel de consenso</a></div>
+  <div class="row"><button id="sobre">Rever introdução</button><button id="replay">Rever tutorial</button><a href="painel.html" target="_blank" rel="noopener">Painel de consenso</a></div>
   <details><summary>Fontes do cenário</summary>Imagens Copernicus Sentinel-2 via Earth Search. Relevo ampliado com Copernicus DEM GLO-30 © DLR e.V. 2010–2014 e © Airbus Defence and Space GmbH 2014–2018, fornecido sob licença da União Europeia e ESA. Vegetação e reflexos simulados. <a href="voo/THREE-LICENSE.txt">Three.js</a></details>
 </dialog>
 <iframe id="analysis" title="Análise do recorte de satélite" hidden></iframe>
 <noscript>Ative o JavaScript para iniciar a patrulha.</noscript>
-<script src="voo/game.js"></script></body></html>
+<script src="voo/game.js?v=abertura-1"></script></body></html>

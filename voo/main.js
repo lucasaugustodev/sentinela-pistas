@@ -1,4 +1,5 @@
 import {createAircraft} from './aircraft.js'
+import {createOpening} from './abertura.js'
 import {createSurface} from './surface.js'
 import * as T from 'three'
 const $=id=>document.getElementById(id), PI=Math.PI, clamp=T.MathUtils.clamp, V=T.Vector3
@@ -63,7 +64,7 @@ let mission=null,guide=true,signal=false,reviewing=false,returnToFlight=false
 let started=false,run=false,auto=true,cam=0,warp=1,trip=0
 let x,z,alt,heading,bank,pitch,speed,fuel,bearing,dist,target
 try{guide=localStorage.getItem(tutorialKey)!=='1'}catch{}
-function blocked(){return reviewing||$('instructions').open}
+function blocked(){return !$('abertura').hidden||reviewing||$('instructions').open}
 function notice(text,ms=2600){
  clearTimeout(notice.timer)
  $('notice').textContent=text;$('notice').hidden=!text
@@ -138,7 +139,7 @@ function reset(){
 function label(el,text){if(el.textContent!==text)el.textContent=text}
 function tutorial(){
  const box=$('tutorial'),stage=signal?2:started?1:0
- box.hidden=!guide||!ready||!mission.id||reviewing||(started&&!run&&!signal)
+ box.hidden=!guide||!ready||!mission.id||blocked()||(started&&!run&&!signal)
  if(box.hidden)return
  const touch=matchMedia('(pointer:coarse)').matches
  const verb=touch?'Toque':'Clique'
@@ -347,7 +348,7 @@ function action(){
  else accelerate()
 }
 addEventListener('patrulha:pronta',e=>{
- mission=e.detail;setSound(mission.sound);prepare()
+ mission=e.detail;setSound(mission.sound);opening.sync(mission,started);prepare()
 })
 addEventListener('patrulha:erro',()=>error('Não foi possível carregar os recortes.'))
 addEventListener('patrulha:voltar',e=>{
@@ -385,6 +386,7 @@ $('replay').onclick=()=>{
 let ctx,gain,motor,sound=false
 function setSound(on){
  sound=on;$('sound').classList.toggle('active',sound);$('sound').setAttribute('aria-pressed',sound)
+ $('som-inicio').setAttribute('aria-pressed',sound)
 }
 function enableAudio(){
  if(!window.AudioContext)return
@@ -398,6 +400,21 @@ $('sound').onclick=()=>{
  setSound(!sound)
  if(sound)enableAudio()
  frame.contentWindow.definirSom?.(sound)
+}
+const opening=createOpening({
+ toggleSound:()=>$('sound').click(),
+ enter(){
+  resize()
+  if(ready){updateUI();view(1);hud()}
+  $('action').focus({preventScroll:true})
+ }
+})
+$('sobre').onclick=()=>{
+ returnToFlight=false
+ $('instructions').close()
+ $('tutorial').hidden=true
+ opening.sync(mission,started)
+ opening.home()
 }
 onkeydown=e=>{
  if(blocked()||!ready||e.target.tagName==='SELECT')return

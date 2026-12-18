@@ -4,7 +4,9 @@ Jogo de ciência cidadã: o jogador olha recortes Sentinel-2 da Amazônia e diz 
 
 **[Jogar no GitHub Pages](https://lucasaugustodev.github.io/sentinela-pistas/)**
 
-O primeiro voo tem um guia de três passos. Para revê-lo, abra **?** e escolha **Rever tutorial**. O piloto automático segue o losango. Na área de recepção, o voo pausa até você tocar no marcador ou em **Analisar imagem**. As setas permitem pilotar e **Rota** retoma o piloto automático.
+A abertura apresenta a proposta da patrulha. **Começar missão** mostra como os votos ajudam na revisão e permite experimentar as camadas de uma imagem de treino. **Já sei jogar** leva direto ao avião. Se já houver uma partida salva, escolha **Continuar voo**.
+
+O primeiro voo tem um guia de três passos. O menu **?** permite rever a introdução ou o tutorial. O piloto automático segue o losango. Na área de recepção, o voo pausa até você tocar no marcador ou em **Analisar imagem**. As setas permitem pilotar e **Rota** retoma o piloto automático.
 
 Os pontos de rádio pertencem à simulação sobre dois cenários do Tapajós. Eles entregam fotos reais de diferentes locais da Amazônia. A identificação, as coordenadas e os votos sempre se referem ao recorte Sentinel-2 original. Os dois treinos ficam no navegador. Nas seis missões seguintes, o jogo tenta enviar as análises à API do painel.
 
@@ -59,3 +61,4 @@ $env:PYTHONPATH="model/src"; .venv/Scripts/python.exe -m pistasnn.data.download_
 - Modelo: Sec365/sec365-snn-pistas (Apache-2.0).
 - Relevo simulado com Copernicus DEM GLO-30 © DLR e.V. 2010–2014 e © Airbus Defence and Space GmbH 2014–2018, fornecido sob licença da União Europeia e ESA.
 - Motor 3D [Three.js](web/voo/THREE-LICENSE.txt).
+- Dados da abertura publicados pelo [MapBiomas](https://brasil.mapbiomas.org/wp-content/uploads/sites/4/2025/11/MapBiomas_cop30_06.11_v2.pdf#page=39). Tipos Bricolage Grotesque, IBM Plex Sans e IBM Plex Mono distribuídos sob a [SIL Open Font License](web/art/fontes/).

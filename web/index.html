@@ -195,16 +195,21 @@ main.game{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-
 .verdict.show span{animation:stamp .28s cubic-bezier(.2,1.4,.4,1) forwards}
 @keyframes stamp{to{transform:rotate(-10deg) scale(1);opacity:1}}
 .verdict.ok span{color:var(--ok);border-color:var(--ok)}.verdict.bad span{color:var(--bad);border-color:var(--bad)}.verdict.cand span{color:var(--model);border-color:var(--model)}
-.reveal{position:absolute;left:0;right:0;bottom:0;border-radius:0 0 18px 18px;background:linear-gradient(180deg,rgba(12,24,22,0),rgba(12,24,22,.92) 22%,rgba(12,24,22,.97));padding:34px 16px 14px;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.3,1);z-index:6;display:grid;gap:8px}
-.reveal{visibility:hidden;pointer-events:none}
-.reveal.show{transform:none;visibility:visible;pointer-events:auto}
+.reveal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,14,12,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:30}
+.reveal.show{display:flex;animation:fadein .2s}
+@keyframes fadein{from{opacity:0}}
+.rbox{width:100%;max-width:460px;background:var(--surface);border:1px solid var(--line2);border-radius:18px;padding:22px 20px 18px;box-shadow:0 30px 80px rgba(0,0,0,.6);display:grid;gap:10px;animation:popin .35s cubic-bezier(.2,1.3,.4,1)}
+@keyframes popin{from{transform:translateY(24px) scale(.88);opacity:0}}
+.rtitle{font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,42px);letter-spacing:-.02em;line-height:1;margin:0 0 2px}
+.rtitle.ok{color:var(--ok)}.rtitle.bad{color:var(--bad)}.rtitle.cand{color:var(--model)}
+.rbox .fine{margin:0}
 .reveal .line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .reveal p{margin:0;font-size:13.5px;color:var(--ink)}
 .reveal .gains{display:flex;gap:6px;flex-wrap:wrap}
 .reveal .gain{font-family:var(--mono);font-size:11px;color:var(--accent2);background:rgba(242,169,59,.12);border:1px solid rgba(242,169,59,.35);border-radius:6px;padding:2px 7px}
 .reveal .row{display:flex;align-items:center;gap:12px}
 .dial{width:64px;height:40px;flex:none}
-.reveal .next{margin-left:auto;border:none;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:9px 16px;font-family:var(--display);font-weight:800}
+.reveal .next{margin-left:auto;border:none;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:12px 22px;font-family:var(--display);font-weight:800;font-size:16px}
 .xpfloat{position:absolute;right:20px;top:36%;font-family:var(--display);font-weight:800;font-size:30px;color:var(--accent2);pointer-events:none;opacity:0;text-shadow:0 2px 10px rgba(0,0,0,.7);z-index:7}
 .xpfloat.go{animation:floatup 1s ease-out forwards}
 @keyframes floatup{0%{opacity:0;transform:translateY(10px)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px)}}
@@ -288,7 +293,7 @@ canvas#map{margin-top:10px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:10px 16px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow);opacity:0;transition:all .3s;z-index:9;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .toast b{font-family:var(--display);color:var(--accent)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.verdict.show span{opacity:1;transform:rotate(-6deg)}.reveal{transform:none}.reveal:not(.show){display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.verdict.show span{opacity:1;transform:rotate(-6deg)}}
 @media (hover:none){.keys{display:none}.zoomtip{display:none!important}}
 @media (max-width:600px){
   .wrap{padding:12px 12px calc(40px + env(safe-area-inset-bottom))}
@@ -308,8 +313,7 @@ canvas#map{margin-top:10px}
   .toolbar button{background:var(--surface);border-color:var(--line2);backdrop-filter:none}
   .coach{position:static;margin-top:8px;box-shadow:none}
   .target-prompt{position:static;transform:none;margin-top:8px;white-space:normal;text-align:center;border-radius:12px}
-  .reveal{position:static;transform:none;display:none;margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
-  .reveal.show{display:grid}
+  .rbox{padding:18px 16px 14px}
   .reveal{padding:28px 12px 12px}.reveal p{font-size:13px}
   .stats{grid-template-columns:repeat(2,1fr)}
   .log{grid-template-columns:repeat(6,1fr);gap:5px}.th{border-radius:6px}
@@ -395,11 +399,14 @@ canvas#map{margin-top:10px}
         <button id="t-side" aria-pressed="false" title="2023 e hoje lado a lado (S)">Lado a lado</button>
               <div class="zoom"><button id="t-zout" title="Afastar (−)">−</button><button class="lvl" id="t-zlvl" title="Zoom atual · clique pra resetar (0)">1×</button><button id="t-zin" title="Aproximar (+)">+</button></div>
             </div>
-      <div class="reveal" id="reveal">
+      <div class="reveal" id="reveal"><div class="rbox">
+        <div class="rtitle" id="r-title"></div>
               <div class="line"><span class="pill" id="fb-pill">—</span><span class="pill model" id="fb-model">radar</span></div>
               <p id="fb-text"></p>
               <div class="gains" id="fb-gains"></div>
               <div class="row"><svg class="dial" viewBox="0 0 64 40"><path d="M6 36 A26 26 0 0 1 58 36" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="6" stroke-linecap="round"/><path id="dial-arc" d="M6 36 A26 26 0 0 1 58 36" fill="none" stroke="#4FB8C4" stroke-width="6" stroke-linecap="round" stroke-dasharray="82" stroke-dashoffset="82"/><line id="dial-thr" x1="32" y1="10" x2="32" y2="4" stroke="#fff" stroke-width="2"/></svg><span style="font-family:var(--mono);font-size:12px;color:var(--muted)">radar <b id="fb-prob" style="color:var(--model)">0.00</b></span><button class="next" id="b-next">Próximo</button></div>
+        <p class="fine" id="r-hint"></p>
+      </div>
             </div>
     </div>
     <div class="actions">
@@ -712,6 +719,7 @@ function resolve(aim){
   }
   total = gains.reduce((s,g)=>s+g[1],0); if(total) gainXP(total);
   $('fb-gains').innerHTML = gains.map(g=>`<span class="gain">+${g[1]} ${g[0]}</span>`).join('') || '<span class="gain" style="color:var(--muted);border-color:var(--line)">sem XP</span>';
+  $('r-title').textContent=$('verdict-txt').textContent; $('r-title').className='rtitle '+($('verdict').classList.contains('bad')?'bad':$('verdict').classList.contains('cand')?'cand':'ok'); $('r-hint').textContent = TOUCH ? '' : 'Enter avança';
   $('fb-prob').textContent=t.prob.toFixed(2); const arc=$('dial-arc'); arc.style.transition='none'; arc.setAttribute('stroke-dashoffset',82); void arc.getBoundingClientRect(); arc.style.transition='stroke-dashoffset .6s ease-out'; arc.setAttribute('stroke-dashoffset', 82-82*t.prob);
   $('reveal').classList.add('show'); $('coach').classList.remove('show');
   const nr=rankFor(state.xp).name; if(nr!==prevRank){ toast('▲',`Promovido a ${nr}`,RANKS.find(r=>r.name===nr).perk); sfx.badge(); }

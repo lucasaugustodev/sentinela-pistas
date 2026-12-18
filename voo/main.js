@@ -1,6 +1,7 @@
 import {createAircraft} from './aircraft.js'
 import {createOpening} from './abertura.js'
 import {createSurface} from './surface.js'
+import {sectors,matchesMap,terrain} from './setores.js'
 import * as T from 'three'
 const $=id=>document.getElementById(id), PI=Math.PI, clamp=T.MathUtils.clamp, V=T.Vector3
 const file=n=>'voo/'+n
@@ -12,8 +13,10 @@ function resize(){
  dirty=true
  camera.aspect=innerWidth/innerHeight; camera.fov=camera.aspect<1?68:56
  camera.updateProjectionMatrix();renderer?.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer?.setSize(innerWidth,innerHeight)
- const gap=getComputedStyle($('guide')).display==='none'?14:51
- clearBelow=1-2*($('action').getBoundingClientRect().top-gap)/innerHeight
+ measureControls()
+}
+function measureControls(){
+ clearBelow=1-2*($('main').getBoundingClientRect().top-15)/innerHeight
 }
 onresize=resize;resize()
 scene.background=new T.Color(0xffefc7)
@@ -51,18 +54,20 @@ for(let i=0;i<52;i++){
 const {plane,animate}=createAircraft(sun)
 scene.add(plane)
 
-// Flight zones are simulated. Only the original Sentinel tile identifies a vote.
+// Both backdrops use the same charted Sentinel-2 areas.
 const regions={
- rio:{title:'Jacareacanga',spawn:[4310,8270],course:-.615,alt:193},
- area:{title:'Tapajós Norte',spawn:[-750,6150],course:.52,alt:235}
+ rio:{title:'Tapajós',course:-.71,alt:215},
+ area:{title:'Floresta',course:-.49,alt:235}
 }
 const loader=new T.TextureLoader(),keys=new Set(),focus=new V(),frame=$('analysis')
-const tutorialKey='patrulha-guia-voo-v1',range=335
+const tutorialKey='patrulha-guia-voo-v1',range=415
 let mode='rio',region,ground,heights,flight,loaded=false,ready=false,loading=0,visuals,failed=false
 let mission=null,guide=true,reviewing=false,returnToFlight=false,resumeReview=false
 let started=false,run=false,auto=true,cam=0,warp=1,trip=0
 let x,z,alt,heading,bank,pitch,speed,fuel,bearing,dist,target
-let crossed=null,fade=0
+let crossed=null,fade=0,latest=-1,patrol=0,direction=-1,centering=false
+const chosen=()=>mission.open.includes(latest)?latest:mission.open[0]
+const other=()=>mission.open.find(i=>i!==chosen())
 const area=n=>'Área '+String(n).padStart(2,'0')
 const hasTarget=()=>mission.received<mission.total
 try{guide=localStorage.getItem(tutorialKey)!=='1'}catch{}
@@ -90,15 +95,17 @@ async function load(m){
  try{
   const tex=name=>loader.loadAsync(file(name))
   const data=async()=>{
-   const r=await fetch(file(m+'.bin'))
-   if(!r.ok)throw Error('Relevo indisponível')
-   const v=new Uint8Array(await r.arrayBuffer())
-   if(v.length!==667*667)throw Error('Erro no relevo')
-   return Float32Array.from(v,x=>x/.51-60)
+   const read=async name=>{
+    const r=await fetch(file(name))
+    if(!r.ok)throw Error('Relevo indisponível')
+    return r.arrayBuffer()
+   }
+   const [base,dem]=await Promise.all([read(m+'.bin'),read('setores-dem.bin')])
+   return terrain(new Uint8Array(base),dem)
   }
   visuals??=gl?Promise.all(['copa.webp','waves.png','terras.webp','copas.webp'].map(tex)):null
   const [elev,rgb,mask,land,materials]=await Promise.all([
-   data(),tex(m+'-flight.webp'),gl&&tex(m+'mask.png'),gl&&tex(m+'land.png'),visuals
+   data(),tex('setores/'+m+'-flight.webp'),gl&&tex('setores/'+m+'mask.webp'),gl&&tex('setores/'+m+'land.webp'),visuals
   ])
   if(ticket!==loading){rgb.dispose();if(gl){mask.dispose();land.dispose()}return}
   if(ground){scene.remove(ground);ground.release()}
@@ -113,6 +120,7 @@ async function load(m){
 }
 function prepare(){
  if(!mission||!loaded||failed)return
+ if(!matchesMap(mission.order)){error('Atualize a página para sincronizar as áreas.');return}
  ready=true;$('action').disabled=false
  reset()
 }
@@ -120,23 +128,27 @@ function angles(){
  dist=Math.hypot(target[0]-x,target[1]-z)
  bearing=Math.atan2(target[0]-x,z-target[1])
 }
-function route(first=false){
- const length=first?790:1180+(trip%4)*135
- const turns=[.24,-.48,-.23,.38,-.34,.04,.28]
- const angle=first?region.course:heading+turns[trip%turns.length]
- const endpoint=a=>[x+Math.sin(a)*length,z-Math.cos(a)*length]
- target=endpoint(angle)
- if(Math.max(...target.map(Math.abs))>8570)target=endpoint(Math.atan2(-x,z))
+function route(){
+ const index=hasTarget()?mission.received:patrol
+ target=sectors[index].point
+ $('pin').dataset.tile=sectors[index].id
  angles()
 }
 function reset(){
  if(!ready)return
- keys.clear();clearTimeout(tutorial.timer);$('unlocked').hidden=true
+ keys.clear();clearTimeout(tutorial.timer)
  orbit.yaw=.70;orbit.elevation=.39;orbit.mix=1;orbit.drag=null
- ;[x,z]=region.spawn
  trip=0;warp=1;fuel=100;alt=region.alt;speed=82;cam=bank=pitch=0
- started=run=false;auto=true;heading=region.course;crossed=null;fade=0
- route(true);updateUI();view(1);notice('')
+ started=run=centering=false;auto=true;crossed=null;fade=0;latest=-1
+ patrol=sectors.length-1;direction=-1
+ const i=Math.min(mission.received,patrol),[cx,cz]=sectors[i].point
+ heading=region.course
+ if(i){
+  const [px,pz]=sectors[i-1].point
+  heading=Math.atan2(cx-px,pz-cz)
+ }
+ x=cx-Math.sin(heading)*900;z=cz+Math.cos(heading)*900
+ route();updateUI();view(1);notice('')
 }
 function label(el,text){if(el.textContent!==text)el.textContent=text}
 function tutorial(){
@@ -148,7 +160,7 @@ function tutorial(){
  const steps=[
   ['Encontre pistas de pouso',verb+' em “Iniciar voo”. O piloto automático leva você à primeira área.'],
   ['Sobrevoe o círculo amarelo',auto?'Ao entrar na área, você libera uma foto de satélite e segue voando.':'Use as setas para pilotar ou toque em Rota para voltar ao piloto automático.'],
-  ['Área liberada',verb+' em “Dar veredito” quando quiser analisar a foto.']
+  ['Área liberada',verb+' em “Dar veredito” para abrir a foto desta área.']
  ]
  label($('stepNo'),String(stage+1))
  label($('stepLabel'),'PRIMEIRO VOO  ·  '+(stage+1)+' DE 3')
@@ -163,14 +175,26 @@ function updateUI(){
  dirty=true
  const complete=!mission.id
  document.body.dataset.signal=run?'flying':started?'paused':'idle'
- $('count').textContent=complete?'PATRULHA':(mission.mission?'MISSÃO '+mission.mission:'TREINO')+' · '+mission.step+'/'+mission.count
+ $('count').textContent=complete?'PATRULHA':mission.index+' / '+mission.total+' AVALIADAS'
  $('task').hidden=!complete
  $('task').textContent=complete?'Concluída':''
- $('photos').hidden=complete
- $('photos').disabled=!mission.pending
+ const selected=chosen(),previous=other()
+ $('main').classList.toggle('cruise',started||mission.pending>0)
+ $('main').classList.toggle('available',mission.pending>0)
+ $('photos').hidden=$('photos').disabled=!mission.pending
+ $('previous').hidden=previous===undefined
+ if(previous!==undefined){
+  label($('previous'),'Ver '+area(previous+1)+' ↗')
+  $('previous').ariaLabel='Abrir outra foto pendente · '+area(previous+1)
+ }
  label($('photoCount'),String(mission.pending))
- $('photos').ariaLabel=mission.pending?'Dar veredito · '+area(mission.index+1)+' · '+mission.pending+' na fila':'Sobrevoe uma área para dar seu veredito'
- $('progress').style.setProperty('--progress',(complete?100:100*(mission.step-1)/mission.count)+'%')
+ if(selected!==undefined){
+  const place=area(selected+1)
+  $('photos').dataset.tile=sectors[selected].id
+  $('photos').ariaLabel='Dar veredito · Abrir foto da '+place+' · '+mission.pending+' na fila'
+  label($('photoLabel'),place+' · '+(selected===latest?'Abrir foto':'Pendente'))
+ }else delete $('photos').dataset.tile
+ $('progress').style.setProperty('--progress',100*mission.index/mission.total+'%')
  $('xp').textContent=mission.xp
  $('auto').classList.toggle('active',auto);$('auto').textContent=auto?'Rota ✓':'Rota'
  $('auto').setAttribute('aria-pressed',auto)
@@ -180,8 +204,8 @@ function updateUI(){
  $('action').textContent=complete?'Ver resultado':!started?(mission.index||mission.pending?'Continuar voo →':'Iniciar voo →'):!run?'Retomar voo':!auto?'Voltar à rota':warp===1?'Acelerar 3×':'Velocidade 1×'
  label($('guide'),complete?'Todos os recortes analisados':
   !started?(gl&&cam===0?'Arraste para ver o avião':'Sobrevoe a área amarela'):!run?'Voo pausado':
-  !hasTarget()?'Todas as áreas liberadas':auto?'Piloto automático · seguindo a rota':'Voo livre · sobrevoe o círculo amarelo')
- tutorial()
+  !hasTarget()?'Todas as áreas liberadas':auto?'Sobrevoe o círculo amarelo':'Voo livre · siga o círculo')
+ tutorial();measureControls()
 }
 function start(){
  if(!ready||blocked()||!mission.id)return
@@ -195,21 +219,24 @@ function pause(){
 function toggle(){if(run)pause();else start()}
 function autopilot(){if(ready&&mission.id){auto=!auto;updateUI()}}
 function accelerate(){if(ready&&mission.id){warp=warp===1?3:1;updateUI()}}
-function receive(){
- // The route advances on entry, even if the pilot saves every verdict for later.
- const unlock=hasTarget()
- if(unlock){
-  crossed=target;fade=1
-  mission=frame.contentWindow.receberFoto()
- }
- trip++;route()
- if(!unlock)return
+function highlight(index){
+ latest=index;crossed=sectors[index].point;fade=1
  updateUI()
- const hint=$('unlocked')
- hint.textContent=area(mission.received)+' liberada'
- hint.hidden=guide
- clearTimeout(receive.timer)
- receive.timer=setTimeout(()=>hint.hidden=true,2100)
+ if(!reduce.matches){
+  $('photos').animate([{transform:'translateY(6px)',filter:'brightness(1.25)'},{transform:'none',filter:'none'}],{duration:340,easing:'ease-out'})
+ }
+}
+function receive(){
+ // The next ID is anchored to these exact coordinates in both charts.
+ if(!hasTarget()){
+  if(patrol===0||patrol===sectors.length-1)direction=patrol?-1:1
+  patrol+=direction;route();return
+ }
+ const index=mission.received
+ mission=frame.contentWindow.receberFoto(sectors[index].id)
+ if(mission.received!==index+1){error('Atualize a página para sincronizar as áreas.');return}
+ if(!hasTarget())patrol=sectors.length-2
+ trip++;centering=auto;route();highlight(index)
  if(guide&&trip===1)tutorial.timer=setTimeout(dismiss,5200)
  if(sound&&ctx){
   const tone=ctx.createOscillator(),env=ctx.createGain(),now=ctx.currentTime
@@ -223,7 +250,17 @@ function simulate(dt){
  const key=(a,b)=>+(keys.has(a)||keys.has(b))
  let turn=key('ArrowRight','KeyD')-key('ArrowLeft','KeyA'),up=key('ArrowUp','KeyW')-key('ArrowDown','KeyS')
  if(auto&&turn){auto=false;updateUI()}
- if(auto)turn=clamp(Math.atan2(Math.sin(bearing-heading),Math.cos(bearing-heading))*2.8,-1,1)
+ if(!auto)centering=false
+ if(auto){
+  let course=bearing
+  // Unlock at the rim, but fly over the center before banking away.
+  if(centering){
+   const dx=crossed[0]-x,dz=z-crossed[1]
+   if(Math.hypot(dx,dz)<45)centering=false
+   else course=Math.atan2(dx,dz)
+  }
+  turn=clamp(Math.atan2(Math.sin(course-heading),Math.cos(course-heading))*2.8,-1,1)
+ }
  bank+=(turn*.68-bank)*(1-Math.exp(-dt*4))
  heading+=bank*.72*dt
  pitch+=(up*.24-pitch)*(1-Math.exp(-dt*3))
@@ -234,8 +271,14 @@ function simulate(dt){
   if(!auto)notice('Limite do setor · voltando à rota')
   keys.clear();if(!auto){auto=true;updateUI()}
  }
- fade=Math.max(0,fade-dt/3)
- fuel=Math.max(0,fuel-dt*.105)
+ if(fade>0&&Math.hypot(x-crossed[0],z-crossed[1])>range)fade=Math.max(0,fade-dt/2)
+ // Returning to a pending zone selects its image again.
+ for(const i of mission.open){
+  if(i===latest)continue
+  const [cx,cz]=sectors[i].point
+  if((cx-x)**2+(cz-z)**2<=range**2){highlight(i);break}
+ }
+ fuel=Math.max(0,fuel-dt*.045)
  angles()
  if(dist<=range)receive()
  else if(fuel<=0){pause();notice('Reabasteça ao retomar o voo')}
@@ -305,23 +348,29 @@ const map=$('map').getContext('2d'),tape=$('tape').getContext('2d')
 
 function hud(){
  const a=target,angle=bearing-heading,pin=$('pin')
- focus.set(a[0],height(a[0],a[1])+26,a[1]).project(camera)
+ const inside=fade===1&&mission.open.includes(latest)
+ const point=inside?crossed:a
+ focus.set(point[0],height(point[0],point[1])+26,point[1]).project(camera)
  const visible=gl&&focus.z<1&&focus.z>-1&&Math.abs(focus.x)<.88&&Math.abs(focus.y)<.82
- pin.hidden=!run||!hasTarget()||orbit.mix>.42
+ pin.hidden=!run||(!hasTarget()&&!inside)||orbit.mix>.42
  // The marker is a direction cue, never a button for reviewing the photo.
  if(!pin.hidden){
   const tip=$('tutorial'),guided=!tip.hidden&&!tip.classList.contains('unlocked')
   const direction=visible||!gl?'':Math.sin(angle)>0?'↷ ':'↶ '
   const distance=Math.max(0,dist-range)
-  label(pin.firstChild,direction+area(mission.received+1)+' · '+(distance<1000?Math.ceil(distance)+' m':(distance/1000).toFixed(1).replace('.',',')+' km'))
+  pin.classList.toggle('inside',inside)
+  const tile=inside?sectors[latest].id:sectors[mission.received].id
+  if(pin.dataset.tile!==tile)pin.dataset.tile=tile
+  label(pin.firstChild,inside?'✓ '+area(latest+1)+' liberada':direction+area(mission.received+1)+' · '+(distance<1000?Math.ceil(distance)+' m':(distance/1000).toFixed(1).replace('.',',')+' km'))
   pin.children[1].style.opacity=visible||!gl?1:.4
   const margin=pin.offsetWidth/2+10,h=pin.offsetHeight+10
   let px=innerWidth*(visible?.5+focus.x*.5:!gl?.5:Math.sin(angle)>0?.82:.18)
   let py=innerHeight*(visible?clamp(.5-focus.y*.5,.32,.46):.46)
+  if(inside){px=innerWidth/2;py=.34*innerHeight}
   if(guided)py=Math.max(py,tip.getBoundingClientRect().bottom+h)
   // Route labels stay outside the verdict control, chart and first-flight hint.
   const left=$('goal').getBoundingClientRect(),right=$('mapBox').getBoundingClientRect()
-  const hint=(tip.hidden||guided?$('unlocked'):tip).getBoundingClientRect()
+  const hint=tip.hidden||guided?left:tip.getBoundingClientRect()
   if(innerWidth>innerHeight){
    const minX=Math.max(hint.right,left.right)+margin,maxX=(right.left||innerWidth)-margin
    px=minX<maxX?clamp(px,minX,maxX):innerWidth/2
@@ -377,14 +426,16 @@ function hud(){
 }
 
 // The review sheet owns tile order, saved progress, votes and XP.
-function review(){
- if(!ready||blocked()||(!mission.pending&&mission.id))return
+function review(index){
+ if(!ready||blocked()||(mission.id&&!mission.open.includes(index)))return
  resumeReview=run
  dismiss();keys.clear();pause();reviewing=true
  $('hud').inert=true
  frame.hidden=false
  frame.contentWindow.focus()
- frame.contentWindow.abrirAnalise()
+ if(!frame.contentWindow.abrirAnalise(index)){
+  reviewing=false;frame.hidden=true;$('hud').inert=false;run=resumeReview;updateUI()
+ }
 }
 function action(){
  if(failed){location.reload();return}
@@ -407,7 +458,9 @@ addEventListener('patrulha:voltar',e=>{
  run=resumeReview&&!document.hidden
  updateUI();hud()
 })
-$('action').onclick=action;$('photos').onclick=review
+$('action').onclick=action
+$('photos').onclick=()=>review(chosen())
+$('previous').onclick=()=>review(other())
 $('warp').onclick=accelerate;$('auto').onclick=autopilot;$('pause').onclick=toggle
 $('restart').onclick=reset;$('skipTutor').onclick=()=>{dismiss();updateUI();hud()}
 $('region').onchange=()=>{$('region').blur();load($('region').value)}
@@ -512,5 +565,5 @@ if(!gl){
  $('sky').width=innerWidth;$('sky').height=innerHeight
 }
 canvas.addEventListener('webglcontextlost',()=>error('A exibição 3D foi interrompida.'))
-frame.src='analise.html?v=fotos-1'+(location.search?'&'+location.search.slice(1):'')
+frame.src='analise.html?v=setores-1'+(location.search?'&'+location.search.slice(1):'')
 $('region').value='rio';load('rio');requestAnimationFrame(loop)

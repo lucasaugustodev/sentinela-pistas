@@ -20,7 +20,7 @@ const BADGES = [
   {id:'mira', name:'Mira certeira', desc:'Marcou a pista a menos de 200 m do alvo 5 vezes', ico:'✛'},
   {id:'precisao_total', name:'Precisão total', desc:'Acertou todos os controles de uma missão', ico:'★'},
 ];
-const state = { tiles:[], meta:null, order:[], i:0, received:0, xp:0, streak:0, votes:{}, badges:[], stars:[], hits:0, layer:'nat', before:false, z:1, tx:0, ty:0, answered:false, phase:'vote', pendingVote:null, sound:false, t0:0, finished:false };
+const state = { tiles:[], meta:null, order:[], selected:null, received:0, start:0, completed:[], xp:0, streak:0, votes:{}, badges:[], stars:[], hits:0, layer:'nat', before:false, z:1, tx:0, ty:0, answered:false, phase:'vote', pendingVote:null, sound:false, t0:0, finished:false };
 const audio = { ctx:null, beep(f,d=.08,type='sine',g=.05){ if(!state.sound) return; try{ this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)(); const o=this.ctx.createOscillator(),gn=this.ctx.createGain(); o.type=type; o.frequency.value=f; gn.gain.value=g; o.connect(gn); gn.connect(this.ctx.destination); o.start(); gn.gain.exponentialRampToValueAtTime(.0001,this.ctx.currentTime+d); o.stop(this.ctx.currentTime+d);}catch(e){} } };
 const sfx = { ok(){audio.beep(660,.09); setTimeout(()=>audio.beep(990,.12),80);}, bad(){audio.beep(180,.18,'square',.04);}, skip(){audio.beep(400,.06,'triangle');}, badge(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>audio.beep(f,.15),i*90));}, cand(){audio.beep(520,.08,'triangle');}, sweep(){audio.beep(1200,.05,'sine',.02); setTimeout(()=>audio.beep(900,.05,'sine',.02),120);}, tick(){audio.beep(1500,.03,'square',.02);} };
 
@@ -70,23 +70,36 @@ function askName(cb){
  dialog.oncancel=e=>{e.preventDefault();done(net.player?.codename);};
 }
 
-function save(){ try{ localStorage.setItem('patrulha-voo-v1', JSON.stringify({n:state.tiles.length, i:state.i, received:state.received, xp:state.xp, streak:state.streak, votes:state.votes, badges:state.badges, stars:state.stars, hits:state.hits, sound:state.sound})); }catch(e){} }
+// O número da área, o total de votos e o número de imagens coletadas são
+// independentes. A identidade da foto nunca depende da posição na fila.
+function answered(i){
+ return i<state.start || !!state.votes[state.order[i]];
+}
+function openPhotos(){
+ const open=[];
+ for(let i=0;i<state.received;i++)if(!answered(i))open.push(i);
+ return open;
+}
+function save(){
+ const {received,start,completed,xp,streak,votes,badges,stars,hits,sound}=state;
+ const i=received-openPhotos().length;
+ try{localStorage.setItem('patrulha-voo-v1',JSON.stringify({
+  n:state.tiles.length,i,received,start,completed,xp,streak,votes,badges,stars,hits,sound
+ }));}catch(e){}
+}
 function show(id){
  for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);
  window.scrollTo(0,0);
 }
 function snapshot(){
- const i=state.i,m=missionOf(i),[a,b]=m<0?[0,2]:missionRange(m);
- return {id:cur()?.id||null,index:i,total:state.order.length,xp:state.xp,
-  received:state.received,pending:state.received-i,
-  rank:rankFor(state.xp).name,mission:m+1,step:Math.min(b-a,i-a+1),count:b-a,sound:state.sound};
+ const open=openPhotos(),next=open[0]??state.received;
+ const m=missionOf(next),[a,b]=m<0?[0,2]:missionRange(m);
+ return {id:state.order[next]??null,index:state.received-open.length,total:state.order.length,xp:state.xp,
+  received:state.received,pending:open.length,order:state.order.slice(),open,
+  rank:rankFor(state.xp).name,mission:m+1,step:Math.min(b-a,next-a+1),count:b-a,sound:state.sound};
 }
 function emit(type){
  parent.dispatchEvent(new CustomEvent('patrulha:'+type,{detail:snapshot()}));
-}
-function skipAnswered(){
- while(cur() && state.votes[cur().id])state.i++;
- state.received=Math.max(state.i,state.received);
 }
 let active=false, serial=0, reportId=0;
 function returnToFlight(){
@@ -95,6 +108,7 @@ function returnToFlight(){
  serial++;
  reportId++;
  state.phase='idle';
+ state.selected=null;
  state.pendingVote=null;
  state.answered=false;
  $('reveal').hidden=true;
@@ -108,22 +122,29 @@ function syncSound(){
  $('t-sound').textContent=state.sound?'Som ligado':'Som desligado';
 }
 window.definirSom=on=>{state.sound=!!on;syncSound();if(state.order.length)save();};
-// A fila de fotos é o trecho [i, received) da ordem fixa de recortes.
-// Receber uma foto não inicia o cronômetro nem cria um voto.
-window.receberFoto=()=>{
- if(!active && state.received<state.order.length){
+// Uma captura atrasada ou duplicada nunca libera a foto de outra área.
+window.receberFoto=expectedId=>{
+ if(!active && state.received<state.order.length && expectedId===state.order[state.received]){
   state.received++;
   save();
  }
  return snapshot();
 };
-window.abrirAnalise=()=>{
- if(active||!state.order.length||(cur() && state.i>=state.received))return;
+window.abrirAnalise=index=>{
+ if(active||!state.order.length)return false;
+ const open=openPhotos();
+ if(index===undefined && open.length===0 && state.received===state.order.length){
+  active=true;
+  finishAll();
+  return true;
+ }
+ if(index===undefined)index=open[0];
+ if(!open.includes(index))return false;
  active=true;
- skipAnswered();
- if(!cur()){finishAll();return;}
+ state.selected=index;
  show('s-game');
  showTile();
+ return true;
 };
 window.addEventListener('online',flushVotes);
 async function load(){
@@ -137,18 +158,24 @@ async function load(){
   while (ctrl.length || cand.length){ const block = ctrl.splice(0,10); const cc = cand.splice(0,2); cc.forEach((id,k)=>block.splice(Math.min(block.length, 3+k*5), 0, id)); order.push(...block); }
   state.order = order;
   try{ const s = JSON.parse(localStorage.getItem('patrulha-voo-v1')||'null');
-    if(s && s.n===d.tiles.length && Number.isInteger(s.i) && s.i>=0 && s.i<=order.length && Number.isFinite(s.xp) && s.xp>=0 && Array.isArray(s.badges) && s.votes && typeof s.votes==='object')
-      Object.assign(state,{i:s.i,received:Number.isInteger(s.received)?Math.min(order.length,s.received):s.i,
-       xp:s.xp,streak:s.streak||0,votes:s.votes,badges:s.badges,stars:Array.isArray(s.stars)?s.stars:[],hits:s.hits||0,sound:s.sound!==false}); }catch(e){}
+    if(s && s.n===d.tiles.length && Number.isInteger(s.i) && s.i>=0 && s.i<=order.length && Number.isFinite(s.xp) && s.xp>=0 && Array.isArray(s.badges) && s.votes && typeof s.votes==='object'){
+      // No formato anterior, i era a primeira foto não respondida. Mantém
+      // aquele prefixo mesmo quando o jogador reiniciou pulando o treino.
+      const start=Number.isInteger(s.start)&&s.start>=0&&s.start<=s.i?s.start:s.i;
+      const completed=Array.isArray(s.completed)?s.completed:[];
+      if(!Array.isArray(s.completed)){
+       for(let m=0;m<=missionOf(order.length-1);m++)if(missionRange(m)[1]<=s.i)completed.push(m);
+      }
+      const received=Math.max(start,Number.isInteger(s.received)?Math.min(order.length,s.received):s.i,
+       order.reduce((n,id,k)=>s.votes[id]?k+1:n,0));
+      Object.assign(state,{start,received,completed,
+       xp:s.xp,streak:s.streak||0,votes:s.votes,badges:s.badges,stars:Array.isArray(s.stars)?s.stars:[],hits:s.hits||0,sound:s.sound!==false});
+    }
+  }catch(e){}
  if(!state.tiles.length || !byId.p00 || !byId.n03)throw Error('Recortes incompletos');
  if(!Array.isArray(net.outbox))net.outbox=[];
- const old=state.i;
- skipAnswered();
- if(old!==state.i){
-  const m=missionOf(old);
-  if(m>=0 && (!cur() || m!==missionOf(state.i)))awardMission(m);
-  save();
- }
+ // Uma recarga durante o veredito não deve perder nem repetir a premiação.
+ for(let m=0;m<=missionOf(order.length-1);m++)if(readyForReport(m))awardMission(m);
  syncSound();renderBadges();updateXP();
  const params=new URLSearchParams(location.search).get('api')||new URLSearchParams(parent.location.search).get('api');
  if(params)$('consensus').href='painel.html?api='+encodeURIComponent(API);
@@ -156,9 +183,16 @@ async function load(){
  flushVotes();
 }
 
-const cur = ()=> state.tiles.find(t=>t.id===state.order[state.i]);
+const cur = ()=> state.tiles.find(t=>t.id===state.order[state.selected]);
 function missionOf(i){ return i<2 ? -1 : Math.floor((i-2)/MISSION_SIZE); }
 function missionRange(m){ const a = 2+m*MISSION_SIZE; return [a, Math.min(a+MISSION_SIZE, state.order.length)]; }
+function readyForReport(m){
+ if(m<0||state.completed.includes(m))return false;
+ const [a,b]=missionRange(m);
+ if(b>state.received||a>=b)return false;
+ for(let i=a;i<b;i++)if(!answered(i))return false;
+ return true;
+}
 function missionGoal(m){ const [a,b]=missionRange(m); const total=state.order.slice(a,b).filter(id=>state.tiles.find(t=>t.id===id).truth!=='desconhecido').length; return {total, goal:Math.ceil(total*.8)}; }
 const tips={
  p00:'A linha reta e clara no centro é uma pista. Escolha “É pista” e toque na linha para marcar o local.',
@@ -203,10 +237,11 @@ function showTile(){
  $('img-status').hidden=false;
  $('img-status').textContent='Abrindo imagem…';
  setChoices(false);
- const s=snapshot();
- $('m-title').textContent='Área '+String(s.index+1).padStart(2,'0');
- $('m-prog').textContent=s.mission?'Missão '+s.mission:'Treino';
- $('m-sector').textContent=s.mission?'Meta de '+missionGoal(s.mission-1).goal+' acertos':'Treino sem envio de votos';
+ const mission=missionOf(state.selected);
+ $('m-title').textContent='Área '+String(state.selected+1).padStart(2,'0');
+ $('m-prog').textContent=mission<0?'Treino':'Missão '+(mission+1);
+ $('m-sector').textContent=mission<0?'Treino sem envio de votos':'Meta de '+missionGoal(mission).goal+' acertos';
+ $('ov-position').textContent=t.lat.toFixed(4)+'°, '+t.lon.toFixed(4)+'°';
  const img=$('img-after');
  img.onload=()=>{
   if(loadId!==serial || !active || state.phase!=='loading')return;
@@ -227,13 +262,13 @@ function showTile(){
  renderStreak();renderPips();renderLog();drawMap();updateStats();
 }
 function renderPips(){
-  const m = missionOf(state.i); const [a,b] = m<0 ? [0,2] : missionRange(m);
-  $('pips').innerHTML = state.order.slice(a,b).map((id,k)=>{ const t=state.tiles.find(x=>x.id===id); const v=state.votes[id]; let c=''; if(a+k===state.i) c='cur'; else if(v==='skip') c='skip'; else if(v && t.truth==='desconhecido') c='cand'; else if(v) c=((v==='yes')===(t.truth==='pista'))?'ok':'bad'; return `<i class="${c}"></i>`; }).join('');
+  const m = missionOf(state.selected); const [a,b] = m<0 ? [0,2] : missionRange(m);
+  $('pips').innerHTML = state.order.slice(a,b).map((id,k)=>{ const t=state.tiles.find(x=>x.id===id); const v=state.votes[id]; let c=''; if(a+k===state.selected) c='cur'; else if(v==='skip') c='skip'; else if(v && t.truth==='desconhecido') c='cand'; else if(v) c=((v==='yes')===(t.truth==='pista'))?'ok':'bad'; return `<i class="${c}"></i>`; }).join('');
 }
 function renderLog(){
-  const m = missionOf(state.i); const [a,b] = m<0 ? [0,2] : missionRange(m);
+  const m = missionOf(state.selected); const [a,b] = m<0 ? [0,2] : missionRange(m);
   $('log').innerHTML = state.order.slice(a,b).map((id,k)=>{ const t=state.tiles.find(x=>x.id===id); const v=state.votes[id]; const idx=a+k; let c='todo', lab='';
-    if(idx===state.i){ c='cur'; } else if(v){ if(v==='skip'){ c='skip'; lab='?'; } else if(t.truth==='desconhecido'){ c='cand'; lab=v==='yes'?'P':'N'; } else { const ok=(v==='yes')===(t.truth==='pista'); c=ok?'ok':'bad'; lab=t.truth==='pista'?'P':'N'; } }
+    if(idx===state.selected){ c='cur'; } else if(v){ if(v==='skip'){ c='skip'; lab='?'; } else if(t.truth==='desconhecido'){ c='cand'; lab=v==='yes'?'P':'N'; } else { const ok=(v==='yes')===(t.truth==='pista'); c=ok?'ok':'bad'; lab=t.truth==='pista'?'P':'N'; } }
     const img = c==='todo' ? '' : `<img src="img/${id}_after.jpg" alt="">`;
     const lbl = {todo:'na fila',cur:'agora',skip:'pulou',cand:'candidata',ok:'acertou',bad:'errou'}[c];
     return `<div class="th ${c}" title="${idx-a+1}: ${lbl}">${img}<i>${lab}</i></div>`; }).join('');
@@ -304,13 +339,13 @@ function target(e){
 function receipt(){
  if(!active||state.phase!=='reveal')return;
  const pending=net.outbox.some(item=>item.tile_id===cur().id);
- $('receipt').textContent=missionOf(state.i)<0?'Este treino fica só no navegador.':pending?'Voto na fila de envio.':'Voto recebido pelo servidor.';
+ $('receipt').textContent=missionOf(state.selected)<0?'Este treino fica só no navegador.':pending?'Voto na fila de envio.':'Voto recebido pelo servidor.';
 }
 function resolve(aim){
  if(!canAct()||state.answered||!state.pendingVote||!['vote','target'].includes(state.phase))return;
  state.phase='reveal';state.answered=true;
   const t=cur(), v=state.pendingVote; state.votes[t.id]=v; if(aim) state.votes[t.id+':aim']=[+aim.fx.toFixed(3),+aim.fy.toFixed(3)];
-  if (missionOf(state.i)>=0) queueVote(t, v, aim, state.elapsed);
+  if (missionOf(state.selected)>=0) queueVote(t, v, aim, state.elapsed);
   const prevRank=rankFor(state.xp).name; const gains=[]; let total=0;
   const dist = aim ? Math.hypot(aim.fx-.5, aim.fy-.5)*1920 : null; // metros, janela de 1,92 km
   if (t.truth==='desconhecido'){
@@ -344,8 +379,9 @@ function resolve(aim){
  if(total)gainXP(total);
  $('fb-gains').innerHTML=gains.map(([why,n])=>'<span>+'+n+' XP · '+why+'</span>').join('');
  $('s-game').inert=true;
- const remaining=state.received-state.i-1;
- const last=missionOf(state.i)>=0 && (state.i+1===state.order.length || missionOf(state.i+1)!==missionOf(state.i));
+ $('outcome').textContent=$('m-title').textContent+' · '+$('outcome').textContent;
+ const remaining=openPhotos().length;
+ const last=readyForReport(missionOf(state.selected));
  $('b-next').textContent=last?'Ver resumo da missão':'Voltar ao voo';
  $('b-more').hidden=last || remaining<=0;
  $('b-more').textContent='Próxima área · '+remaining+' na fila';
@@ -355,16 +391,21 @@ function resolve(aim){
  if(rankFor(state.xp).name!==prevRank){toast('▲','Promovido a '+rankFor(state.xp).name,'');sfx.badge();}
  renderStreak();checkBadges();renderPips();renderLog();updateStats();drawMap();save();
 }
+function openFirstOrReturn(){
+ const first=openPhotos()[0];
+ if(first===undefined){returnToFlight();return;}
+ state.selected=first;
+ show('s-game');
+ showTile();
+}
 function next(more=false){
  if(!canAct()||state.phase!=='reveal'||!state.answered)return;
  $('reveal').hidden=true;
  state.phase='leaving';
- const m=missionOf(state.i);
- skipAnswered();
- save();
- const proceed=more && state.i<state.received ? showTile : returnToFlight;
- if(m<0 && state.i===2 && !net.player){askName(proceed);return;}
- if(m>=0 && (!cur() || missionOf(state.i)!==m)){debrief(m);return;}
+ const m=missionOf(state.selected);
+ const proceed=more?openFirstOrReturn:returnToFlight;
+ if(m<0 && answered(0) && answered(1) && !net.player){askName(proceed);return;}
+ if(readyForReport(m)){debrief(m);return;}
  proceed();
 }
 /* ---------- placar / conquistas ---------- */
@@ -377,10 +418,10 @@ function tally(ids){
   return {you:youN?youC/youN:null, mdl:mdlN?mdlC/mdlN:null, found, fixed, cand, n};
 }
 const pct = x => x===null?'—':Math.round(x*100)+'%';
-function updateStats(){ const m=missionOf(state.i); const [a,b]= m<0?[0,2]:missionRange(m); const s=tally(state.order.slice(a,b)); $('s-you').textContent=pct(s.you); $('s-model').textContent=pct(s.mdl); $('s-found').textContent=s.found; $('s-fixed').textContent=s.fixed; }
+function updateStats(){ const m=missionOf(state.selected); const [a,b]= m<0?[0,2]:missionRange(m); const s=tally(state.order.slice(a,b)); $('s-you').textContent=pct(s.you); $('s-model').textContent=pct(s.mdl); $('s-found').textContent=s.found; $('s-fixed').textContent=s.fixed; }
 function checkBadges(){
   const all = tally(state.order); const got=[];
-  const cond = { primeiro_voo: state.stars.length>0 || state.i>=2+MISSION_SIZE, olho_treinado: state.streak>=5, ponto_cego: !!state.pontoCego, contra_radar: all.fixed>=3, mira: state.hits>=5, precisao_total: state.perfect===true };
+  const cond = { primeiro_voo: state.completed.length>0, olho_treinado: state.streak>=5, ponto_cego: !!state.pontoCego, contra_radar: all.fixed>=3, mira: state.hits>=5, precisao_total: state.perfect===true };
   for(const b of BADGES){ if(!state.badges.includes(b.id) && cond[b.id]){ state.badges.push(b.id); got.push(b); } }
   if(got.length){ renderBadges(); sfx.badge(); got.forEach((b,i)=>setTimeout(()=>toast(b.ico,'Conquista: '+b.name,b.desc), i*1800)); save(); }
   return got;
@@ -390,6 +431,7 @@ function renderBadges(){ $('badges').innerHTML = BADGES.map(b=>`<div class="badg
 function renderRanks(){ $('ranks').innerHTML = RANKS.map(k=>`<div class="rank-card ${state.xp>=k.xp?'got':''}"><img src="${k.img}" alt="" onerror="this.style.visibility='hidden'"><b>${k.name}</b><span>${k.xp} XP</span><em>${k.perk}</em></div>`).join(''); }
 let toastT; function toast(ico,title,text){ $('toast-ico').textContent=ico; $('toast-title').textContent=title; $('toast-text').textContent=text; $('toast').classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>$('toast').classList.remove('show'),2800); }
 function awardMission(m){
+  state.completed.push(m);
   const [a,b]=missionRange(m); const ids=state.order.slice(a,b); const s=tally(ids);
   let hits=0, ctrls=0; for(const id of ids){ const t=state.tiles.find(x=>x.id===id); if(t.truth==='desconhecido') continue; ctrls++; const v=state.votes[id]; if(v&&v!=='skip'&&((v==='yes')===(t.truth==='pista'))) hits++; }
   const goal = missionGoal(m).goal; const star = hits>=goal; if(star && !state.stars.includes(m)){ state.stars.push(m); state.xp+=30; updateXP(); }
@@ -414,9 +456,9 @@ function debrief(m){
  $('d-title').textContent=star?'Você atingiu a meta!':'Setor revisado';
  $('d-text').textContent=hits+' acertos em '+ctrls+' controles. A meta era '+goal+'. Você reconheceu '+s.found+' pista(s) e descartou '+s.fixed+' alarme(s) falso(s).';
  $('d-badges').innerHTML = newB.map(x=>`<div class="badge">${badgeSvg(x)}<div><b>${x.name}</b><span>${x.desc}</span></div></div>`).join('');
- const queued=state.i<state.received;
- $('b-next-mission').textContent=queued?'Próxima área · '+(state.received-state.i)+' na fila':cur()?'Voltar ao voo':'Ver resultado final';
- $('b-home').hidden=!queued;
+ const remaining=openPhotos().length;
+ $('b-next-mission').textContent=remaining?'Próxima área · '+remaining+' na fila':state.received<state.order.length?'Voltar ao voo':'Ver resultado final';
+ $('b-home').hidden=!remaining;
  report(s,n);
  flushVotes().then(loadRank).then(r=>{
   if(r?.me&&version===reportId)$('d-text').textContent+=' No ranking, você está em '+r.me.rank+'º de '+r.players+' jogadores.';
@@ -437,12 +479,25 @@ function finishAll(){
 $('b-next-mission').onclick=()=>{
  if(!canAct()||state.phase!=='report')return;
  if(state.finished){reset(false);returnToFlight();}
- else if(!cur())finishAll();
- else if(state.i<state.received){show('s-game');showTile();}
- else returnToFlight();
+ else if(!snapshot().id)finishAll();
+ else openFirstOrReturn();
 };
 $('b-home').onclick=returnToFlight;
-function reset(hard){ state.i = hard?0:2; state.received=state.i; state.finished=false; state.xp=0; state.streak=0; state.votes={}; state.badges=[]; state.stars=[]; state.hits=0; state.pontoCego=false; save(); updateXP(); renderBadges(); }
+function reset(hard){
+ state.start=hard?0:2;
+ state.received=state.start;
+ state.completed=[];
+ state.selected=null;
+ state.finished=false;
+ state.xp=0;
+ state.streak=0;
+ state.votes={};
+ state.badges=[];
+ state.stars=[];
+ state.hits=0;
+ state.pontoCego=false;
+ save();updateXP();renderBadges();
+}
 $('t-reset').onclick=()=>{
  if(confirm('Zerar o progresso deste voo? O jogador e os votos já enviados serão mantidos.')){
   reset(true);

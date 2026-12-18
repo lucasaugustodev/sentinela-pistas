@@ -27,6 +27,8 @@ body[data-signal=idle] #sky:active{cursor:grabbing}
 #pin i{background:#ffcf4c26}
 #pin:after{background:linear-gradient(var(--gold),#ffe88c30)}
 #pin:active{transform:translate(-50%,-100%)}
+#pin.inside span{background:#89ffc7}
+#pin.inside i,#pin.inside:after{display:none}
 #tutorial{
  position:fixed;z-index:3;top:92px;left:50%;transform:translateX(-50%);
  width:min(372px,calc(100vw - 32px));padding:14px 18px 16px;border-radius:19px;
@@ -42,16 +44,20 @@ body[data-signal=idle] #sky:active{cursor:grabbing}
 #skipTutor:hover{background:#ffffff25}
 #goal{background:#042f2def;border:1px solid #ffffff35;box-shadow:0 5px 18px #00291625;padding:11px 12px 12px}
 #goal #progress{margin-top:6px}
-#photos{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ffcf50;border:1px solid #ffe28a;
- border-radius:11px;color:#063d32;font-size:15px;padding:8px 10px 8px 13px;min-height:44px;margin-top:10px}
-#photos:enabled:hover{background:#ffde79}
-#photos:disabled{cursor:default;color:#dcf4e9;background:#ffffff0e;border-color:#ffffff20}
-#photoCount{background:#074332;color:#fff3c8;border-radius:16px;min-width:24px;line-height:24px;text-align:center;font-size:14px}
-#photos:disabled #photoCount{background:#ffffff1f;color:inherit}
-#unlocked,#tutorial.unlocked{background:#073e34f5;color:#a3ffd5;border:1px solid #97ffcd88;box-shadow:0 5px 15px #02282025}
-#unlocked{position:absolute;top:calc(100% + 6px);left:0;white-space:nowrap;padding:6px 11px;border-radius:12px;font-size:13px;font-weight:700}
-#unlocked:before{content:'✓ ';color:#66e8aa}
-#tutorial.unlocked{top:235px;left:22px;transform:none;width:210px;padding:10px 13px;border-radius:14px}
+#previous{display:block;width:100%;margin-top:9px;padding:9px 10px;font-size:14px;border-radius:10px;color:var(--paper)}
+#main{display:flex;flex-direction:column-reverse;align-items:center}
+#main.cruise{display:grid;grid-template-columns:150px 228px;align-items:center;gap:10px;width:max-content}
+#main.cruise #action{background:var(--glass);box-shadow:0 3px 0 #022921c9;color:var(--paper);min-width:0;font-size:15px;padding:0 8px;min-height:51px;border-radius:17px}
+#main.cruise #action:hover{background:#126d54}
+#main.cruise #guide{display:flex;align-items:center;justify-content:center;margin:0;width:100%;min-height:54px;background:#05352bea;color:#ffdc7e;border:1px solid #ffdf832e;border-radius:17px;font-size:14px;white-space:normal}
+#main.available #guide{display:none}
+#main #photos{display:flex;align-items:center;justify-content:space-evenly;gap:8px;height:62px;padding:5px 13px;background:#ffcf50;border:1px solid #ffe28a;
+ border-radius:18px;color:#043c2f;box-shadow:0 4px 0 #b17814,0 5px 18px #00291645;font-size:18px;text-align:left;line-height:1.25;white-space:nowrap}
+#photos svg{width:26px;flex:none}
+#photoLabel{display:block;font-size:11px;letter-spacing:.3px;color:inherit;margin-bottom:3px}
+#main #photos:enabled:hover{background:#ffdf7a}
+#photoCount{background:#074332;color:#fff3c8;border-radius:16px;min-width:25px;line-height:25px;text-align:center;font-size:14px}
+#tutorial.unlocked{background:#073e34f5;color:#a3ffd5;border:1px solid #97ffcd88;box-shadow:0 5px 15px #02282025;top:228px;left:22px;transform:none;width:210px;padding:10px 13px;border-radius:14px}
 #tutorial.unlocked .row,#tutorial.unlocked strong{display:none}
 #tutorial.unlocked p{font-size:14px;margin:0;color:inherit}
 @media(max-width:1050px){#tutorial.unlocked{top:203px}}
@@ -75,9 +81,14 @@ body[data-signal=idle] #sky:active{cursor:grabbing}
  #goal{padding:6px 8px 8px}
  #goal small{font-size:10px}
  #goal #progress{height:3px;margin-top:3px}
- #photos{padding:6px 7px;min-height:40px;font-size:12px;gap:6px;margin-top:6px;border-radius:9px}
- #photoCount{font-size:12px;min-width:20px;line-height:20px}
- #unlocked{font-size:11px;padding:5px 8px}
+ #previous{font-size:12px;margin-top:6px;padding:8px}
+ #main.cruise{grid-template-columns:min(35vw,137px) min(57vw,208px);gap:8px}
+ #main.cruise #action{font-size:13px;min-height:46px;border-radius:15px}
+ #main.cruise #guide{min-height:48px;font-size:13px}
+ #main #photos{height:55px;font-size:16px;border-radius:15px;padding:5px 9px;gap:6px}
+ #photoLabel{font-size:10px}
+ #photos svg{width:22px}
+ #photoCount{font-size:12px;min-width:21px;line-height:21px}
  #tutorial.unlocked{left:12px;top:168px;width:150px;padding:7px 9px;border-radius:10px}
  #tutorial.unlocked p{font-size:12px}
 }
@@ -107,14 +118,14 @@ body[data-signal=idle] #sky:active{cursor:grabbing}
  #tutorial{top:116px}
  #mapBox,#goal #count,#goal #progress{display:none}
  #goal{top:66px;padding:0;border:0;border-radius:9px}
- #photos{margin-top:0}
+ #previous{margin-top:0}
  #tutorial.unlocked{top:113px}
  #dial{top:66px}
  #guide{display:none}
  #main{bottom:144px}
  #pin:after{height:6px}
  #pin i{width:16px;height:16px;margin:6px auto}
- #tools{bottom:67px}
+ #tools{bottom:74px}
  #touch{bottom:72px}
 }
 @media(max-height:600px) and (orientation:landscape){
@@ -138,15 +149,52 @@ body[data-signal=idle] #sky:active{cursor:grabbing}
  #stats b{font-size:14px}
 }
 @media(max-width:675px) and (orientation:landscape){
- #goal{top:68px}
+ #goal{top:68px;padding:0;border:0}
  #goal #count,#goal #progress{display:none}
- #photos{margin-top:0}
- #tutorial.unlocked{top:130px}
+ #previous{margin-top:0}
+ #tutorial.unlocked{top:114px}
  #nav{gap:2px}
  #nav button{padding:7px 4px;min-width:27px}
  #stats div:nth-child(3){display:none}
  #tutorial{width:42vw;left:47%}
  #pin i{width:15px;height:15px;margin:5px auto}
+}
+@media(max-width:365px){
+ #main.cruise #action{font-size:12px;padding-inline:4px}
+ #main #photos{height:47px;font-size:15px;gap:5px;padding-inline:7px}
+ #photos svg{width:19px}
+ #photoLabel{font-size:9px}
+}
+@media(min-width:851px) and (max-width:1170px) and (pointer:fine){
+ #stats div{padding-inline:8px}
+ #stats b{font-size:17px}
+ #tools button{font-size:13px;padding:10px 8px}
+ #main.cruise{grid-template-columns:130px 206px}
+}
+@media(min-width:851px) and (max-width:1020px) and (pointer:fine){
+ #stats div:nth-child(3){display:none}
+ #tools{gap:4px}
+ #tools button{padding:10px 6px}
+}
+@media(max-height:600px) and (orientation:landscape){
+ #main.cruise{grid-template-columns:111px 185px;gap:6px}
+ #main.cruise #guide{font-size:12px;min-height:42px}
+ #main #photos{font-size:15px;height:48px;padding:4px 8px;border-radius:13px}
+ #main.cruise #action{font-size:12px;min-height:44px;padding:0 3px}
+ #photoLabel{font-size:9px}
+ #photos svg{width:20px}
+ #stats div:nth-child(3){display:none}
+ #tools{bottom:12px;right:10px;left:auto;transform:none}
+ #stats{bottom:9px;left:10px;transform:none}
+}
+@media(max-height:600px) and (max-width:710px) and (orientation:landscape){
+ #stats div:nth-child(2){display:none}
+ #tools button{padding-inline:5px}
+}
+@media(max-height:600px) and (max-width:583px) and (orientation:landscape){
+ #stats div:first-child{display:none}
+ #main.cruise{grid-template-columns:100px 169px}
+ #main #photos{gap:3px;padding-inline:5px}
 }
 .radar #sky{width:100%;height:100%;object-fit:cover;background:#043d35}
 .radar #mapBox{display:none}

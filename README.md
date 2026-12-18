@@ -8,9 +8,9 @@ A abertura apresenta a proposta da patrulha. **Começar missão** mostra como os
 
 O primeiro voo tem um guia de três passos. O menu **?** permite rever a introdução ou o tutorial. As setas permitem pilotar e **Rota** retoma o piloto automático. Sobrevoe um círculo amarelo no cenário ou no minimapa. O círculo fica verde e libera uma área para revisão. O avião continua voando.
 
-O contador de **Dar veredito** mostra quantas áreas aguardam revisão. Toque nesse botão para pausar e avaliar as fotos na ordem em que foram liberadas. Após votar, você pode revisar outra área disponível ou voltar ao voo. Sair da foto sem votar mantém a área na fila.
+Ao entrar no círculo, toque em **Dar veredito** na parte inferior da tela. O número da área no botão corresponde ao local sobrevoado. O contador mostra quantas áreas aguardam revisão. Você pode voar por vários setores e responder fora de ordem. O atalho no canto superior esquerdo abre outra foto pendente. Sair sem votar mantém a área disponível.
 
-Os círculos pertencem à simulação sobre dois cenários do Tapajós. Cada um libera uma foto real de um local da Amazônia, que pode ser diferente do terreno sobrevoado. A identificação, as coordenadas e os votos sempre se referem ao recorte Sentinel-2 original. Os dois treinos ficam no navegador. Nas seis missões seguintes, o jogo tenta enviar as análises à API do painel.
+Cada setor usa a imagem Sentinel-2 da própria análise e o relevo relativo do Copernicus DEM no mesmo local. O centro de 1,28 km de lado mantém a escala de 10 m por pixel e a orientação do recorte. A simulação aproxima os setores e usa as margens dos recortes para fazer a transição para os cenários do Tapajós. A vegetação, os reflexos e a altura aparente são efeitos visuais. A identificação, as coordenadas e os votos sempre se referem à imagem original. Os dois treinos ficam no navegador. Nas seis missões seguintes, o jogo tenta enviar as análises à API do painel.
 
 Cada navegador começa a versão de voo do zero. O progresso novo fica em `patrulha-voo-v1` e o guia em `patrulha-guia-voo-v1`. O jogador e a fila de votos pendentes continuam disponíveis. Reiniciar o voo só reposiciona o avião. Para zerar a partida, use o Diário durante uma análise.
 
@@ -38,7 +38,7 @@ npm test
 npx http-server web -p 8322
 ```
 
-`npm test` executa `npm run build` e testa as telas de computador e celular. O navegador de teste intercepta as requisições externas para evitar votos reais.
+`npm test` executa `npm run build`, compara os 72 setores dos dois mapas com as fotos originais e testa as telas de computador e celular. O navegador de teste intercepta as requisições externas para evitar votos reais.
 
 ## Regenerar os recortes
 
@@ -52,6 +52,11 @@ $env:PYTHONPATH="model/src"; .venv/Scripts/python.exe -m pistasnn.data.download_
 
 # demo (região com mais pistas do Intercept, ~70 recortes antes/depois)
 .venv/Scripts/python.exe pipeline/build_demo.py
+
+# Regerar o relevo e os mapas dos 72 setores com Chrome e FFmpeg instalados
+.venv/Scripts/python.exe pipeline/dem_setores.py
+node pipeline/setores.cjs
+npm test
 
 ```
 

@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '..', 'web')
 const progress = 'patrulha-voo-v1'
 const guide = 'patrulha-guia-voo-v1'
 const outbox = 'patrulha-outbox'
+const firstTiles = ['p00', 'n03', 'n16', 'h03', 'n07']
 const veteran = {
   n: 72, i: 2, xp: 217, hits: 2, streak: 2, badges: [], stars: [], sound: false,
   votes: { p00: 'yes', n03: 'no' }
@@ -82,6 +83,31 @@ async function testFlight(browser, origin, mobile) {
       assert.match(value, /^\d+$/, 'O contador precisa exibir a quantidade de fotos')
       return Number(value)
     }
+    async function checkVerdictButton() {
+      if (await photoCount() === 0) {
+        assert.ok(await page.isHidden('#photos'), 'Sem áreas na fila, o botão deve ficar oculto')
+        return
+      }
+      const button = page.locator('#photos:enabled')
+      await button.waitFor({ state: 'visible' })
+      await button.locator('#photoCount').waitFor({ state: 'visible' })
+      assert.match(await button.innerText(), /Dar\s+veredito/i)
+      const controls = page.locator('#action:visible, #tools:visible, #stats:visible, [data-key]:visible')
+      const { rect, overlaps } = await controls.evaluateAll(elements => {
+        const rect = document.querySelector('#photos').getBoundingClientRect()
+        const overlaps = elements.filter(el => {
+          const box = el.getBoundingClientRect()
+          return rect.left < box.right && rect.right > box.left &&
+            rect.top < box.bottom && rect.bottom > box.top
+        }).map(el => el.id || el.dataset.key)
+        return { rect: rect.toJSON(), overlaps }
+      })
+      const message = 'Dar veredito em ' + viewport.width + 'px ' + JSON.stringify(rect)
+      assert.ok(rect.top + rect.height / 2 >= viewport.height * .65, 'Botão muito alto ' + message)
+      assert.ok(rect.left >= 0 && rect.top >= 0 && rect.right <= viewport.width &&
+        rect.bottom <= viewport.height, 'Botão fora da tela ' + message)
+      assert.deepEqual(overlaps, [], 'Controles sobrepostos a ' + message + ' ' + overlaps.join(', '))
+    }
     async function stillOnGround() {
       assert.ok(await page.isHidden('#tutorial'), 'O guia apareceu por cima da abertura')
       assert.ok(await page.isHidden('#analysis'))
@@ -127,36 +153,43 @@ async function testFlight(browser, origin, mobile) {
       await page.waitForSelector('#action:enabled', { timeout: 25000 })
       assert.equal(await page.getAttribute('body', 'data-signal'), 'idle', 'O voo começou sem comando')
       assert.equal(await page.locator('body.radar').count(), 0, 'O teste exige o voo 3D')
+      await checkVerdictButton()
     }
     async function waitForPhotos(minimum) {
       await page.waitForFunction(n => Number(document.querySelector('#photoCount').textContent) >= n ||
         document.body.dataset.signal !== 'flying' || !document.querySelector('#analysis').hidden,
-        minimum, { timeout: 35000 })
+        minimum, { timeout: 45000 })
       assert.equal(await status(), 'flying', 'O avião parou ao receber uma foto')
       assert.ok(await page.isHidden('#analysis'), 'A análise abriu sem a pessoa tocar')
       assert.ok(await photoCount() >= minimum)
-      await page.waitForSelector('#photos:enabled')
-      assert.match(await page.innerText('#photos'), /Dar\s+veredito/i)
+      await checkVerdictButton()
       const saved = await read(page, progress)
       assert.ok(saved.received >= saved.i + minimum, 'A fila de fotos não foi salva')
       // O HUD e o salvo são atualizados em momentos diferentes. Compare os dois
       // no mesmo quadro, mesmo que o piloto já tenha alcançado outro ponto.
-      await page.waitForFunction(key => {
+      const marker = await page.waitForFunction(key => {
         const { received } = JSON.parse(localStorage.getItem(key))
         const pin = document.querySelector('#pin')
         const next = pin.innerText.match(/área\s*(\d{2})\b/i)
-        return !!pin.getClientRects().length && next && Number(next[1]) === received + 1
+        if (!pin.getClientRects().length || !next || Number(next[1]) !== received || !pin.classList.contains('inside')) return false
+        return { received, activeTile: pin.dataset.tile, latestTile: document.querySelector('#photos').dataset.tile }
       }, progress, { timeout: 10000 })
+      const { received, activeTile, latestTile } = await marker.jsonValue()
+      assert.equal(activeTile, firstTiles[received - 1], 'O marcador deve identificar a área sobrevoada')
+      assert.equal(latestTile, firstTiles[received - 1], 'Dar veredito deve abrir a última área sobrevoada')
     }
-    async function fly(guided = false) {
-      assert.equal(await photoCount(), 0)
+    async function fly(guided = false, pending = 0) {
+      assert.equal(await photoCount(), pending)
       await press('#action')
+      await checkVerdictButton()
       if (guided) assert.equal(await page.innerText('#stepNo'), '2')
       await press('#warp')
-      await waitForPhotos(1)
+      await waitForPhotos(pending + 1)
       if (guided) {
         assert.equal(await page.innerText('#stepNo'), '3')
-        assert.match(await page.innerText('#tipBody'), /foto|imagem|área|veredito/i)
+        const hints = await page.locator('#tipBody:visible, #guide:visible').allInnerTexts()
+        const instruction = /(?:toque|clique|aperte|pressione)[^.!?]{0,70}(?:botão|veredito|foto|imagem)|(?:abra|abrir|veja|ver)\s+(?:as?\s+)?(?:foto|imagem)/i
+        assert.ok(hints.some(text => instruction.test(text)), 'Falta orientar como abrir a foto ' + hints.join(' / '))
       }
     }
     async function pauseManualFlight() {
@@ -180,6 +213,7 @@ async function testFlight(browser, origin, mobile) {
       if (area) assert.match(await frame.locator('#m-title').innerText(), area)
     }
     async function openPhoto(tile, area) {
+      assert.equal(await page.getAttribute('#photos', 'data-tile'), tile)
       await press('#photos')
       await checkPhoto(tile, area)
     }
@@ -196,6 +230,7 @@ async function testFlight(browser, origin, mobile) {
       await gone('#analysis')
       assert.equal(await status(), expected, 'Analisar uma foto mudou o estado do voo')
       if (expected === 'paused') assert.equal(await autopilot(), 'false', 'A análise reativou o piloto automático')
+      await checkVerdictButton()
     }
 
     // Uma partida 2D salva não pode marcar como concluído o tutorial nem o treino de voo.
@@ -234,7 +269,11 @@ async function testFlight(browser, origin, mobile) {
       await waitForPhotos(2)
       await pauseManualFlight()
       const pending = await photoCount()
-      await openPhoto('p00')
+      assert.equal(pending, 2)
+      await openPhoto('n03', /Área\s+02\b/i)
+      await returnToFlight('paused', '#leave')
+      await press('#previous')
+      await checkPhoto('p00', /Área\s+01\b/i)
       await returnToFlight('paused', '#leave')
       assert.equal(await photoCount(), pending, 'Sair sem votar descartou uma foto')
       const before = await read(page, progress)
@@ -245,7 +284,7 @@ async function testFlight(browser, origin, mobile) {
       await enterGame('pending')
       assert.equal(await photoCount(), pending, 'A fila não sobreviveu à recarga')
     }
-    await openPhoto('p00')
+    await openPhoto('p00', /Área\s+01\b/i)
     await press('#b-yes', frame)
     await press('#b-skip-aim', frame)
     await returnToFlight(mobile ? 'flying' : 'idle')
@@ -266,6 +305,28 @@ async function testFlight(browser, origin, mobile) {
       assert.equal(Number(await page.innerText('#xp')), trained.xp)
       assert.equal((await read(page, progress)).i, 1)
     } else {
+      // Restaure um salvo anterior com p00 na fila. Sobrevoe e avalie n03 antes de p00.
+      await loadQueue(1)
+      await returnToFlight('idle', '#leave')
+      await fly(false, 1)
+      await pauseManualFlight()
+      await openPhoto('n03', /Área\s+02\b/i)
+      await press('#b-no', frame)
+      await returnToFlight('paused')
+      assert.equal(await photoCount(), 1)
+      await page.reload()
+      await enterGame('pending')
+      const outOfOrder = await read(page, progress)
+      assert.equal(outOfOrder.received, 2)
+      assert.equal(outOfOrder.votes.n03, 'no')
+      assert.equal(outOfOrder.votes.p00, undefined)
+      assert.equal(await photoCount(), 1)
+      await openPhoto('p00', /Área\s+01\b/i)
+      await returnToFlight('idle', '#leave')
+      assert.equal(api.attempts.length, 0, 'O voto fora de ordem continua sendo treino')
+      assert.deepEqual(await read(page, outbox) ?? [], [])
+      console.log('área sobrevoada, anteriores e voto fora de ordem após recarga OK')
+
       // Duas áreas na mesma sessão de análise, com veredito apenas para a primeira.
       await loadQueue(3)
       await press('#b-yes', frame)
@@ -333,12 +394,60 @@ async function testFlight(browser, origin, mobile) {
   }
 }
 
+async function checkTerrain(browser, origin) {
+  const page = await browser.newPage()
+  try {
+    await simulateNetwork(page, origin)
+    await page.goto(origin + '/web/voo/setores/rota.json')
+    const catalog = require('../web/data/tiles.json')
+    const route = require('../web/voo/setores/rota.json')
+    assert.equal(route.length, 72)
+    assert.equal(new Set(route.map(s => s.id)).size, route.length)
+    assert.equal((await fs.stat(path.join(root, 'voo/setores-dem.bin'))).size, 72 * 64 * 64 * 2)
+    for (const s of route) assert.equal(catalog.tiles[s.dem].id, s.id)
+    // Compare the 128 x 128 native pixels around every ring against the
+    // actual review image. Allow the normal JPEG to WebP encoding error.
+    const worst = await page.evaluate(async sectors => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 128
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      async function image(url) {
+        const img = new Image()
+        img.src = url
+        await img.decode()
+        return img
+      }
+      const maps = await Promise.all(['rio', 'area'].map(m => image('/web/voo/setores/' + m + '-flight.webp')))
+      let worst = { error: 0 }
+      for (const { id, x, z } of sectors) {
+        const photo = await image('/web/img/' + id + '_after.jpg')
+        ctx.drawImage(photo, 64, 64, 256, 256, 0, 0, 128, 128)
+        const expected = ctx.getImageData(0, 0, 128, 128).data
+        for (const map of maps) {
+          ctx.drawImage(map, 1000 + x / 10 - 64, 1000 + z / 10 - 64, 128, 128, 0, 0, 128, 128)
+          const actual = ctx.getImageData(0, 0, 128, 128).data
+          let sum = 0
+          for (let i = 0; i < actual.length; i++) sum += Math.abs(expected[i] - actual[i])
+          const error = sum / (128 * 128 * 3)
+          if (error > worst.error) worst = { error, id, file: map.src }
+        }
+      }
+      return worst
+    }, route)
+    assert.ok(worst.error < 8, 'Área divergente da imagem de análise ' + JSON.stringify(worst))
+    console.log('72 áreas nos dois mapas conferidas com as fotos e os índices do relevo. Maior erro médio RGB', worst.error.toFixed(2))
+  } finally {
+    await page.close()
+  }
+}
+
 async function run() {
   await new Promise((ok, fail) => server.once('error', fail).listen(0, '127.0.0.1', ok))
   const origin = 'http://127.0.0.1:' + server.address().port
   let browser
   try {
     browser = await chromium.launch({ headless: true, channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+    await checkTerrain(browser, origin)
     for (const mobile of [false, true]) await testFlight(browser, origin, mobile)
   } finally {
     server.close()

@@ -3,7 +3,7 @@
 <meta name="description" content="Sobrevoe o Tapajós e investigue fotos reais de satélite para ajudar a identificar possíveis pistas de pouso na Amazônia.">
 <link rel="icon" href="art/voo.svg">
 <link rel="stylesheet" href="voo/piloto.css">
-<link rel="stylesheet" href="voo/guia.css?v=areas-1">
+<link rel="stylesheet" href="voo/guia.css?v=setores-1">
 <link rel="stylesheet" href="abertura.css">
 </head>
 <body>
@@ -73,8 +73,8 @@
    <article hidden>
     <div>
      <h2 tabindex="-1">Como fazer <em>a patrulha?</em></h2>
-     <p>Sobrevoe os <strong>círculos amarelos</strong>. Cada área libera uma foto de satélite e o voo continua. Toque em <strong>Dar veredito</strong> quando quiser investigar.</p>
-     <p>O voo é simulado. Dê seu veredito pela <strong>foto real da região</strong>. Use o zoom para procurar uma faixa reta, estreita e de largura constante. Se vir uma pista, marque o local na foto.</p>
+     <p>Sobrevoe um <strong>círculo amarelo</strong>. Quando ele ficar verde, toque em <strong>Dar veredito</strong>, na parte de baixo da tela, para abrir a foto da área que acabou de sobrevoar.</p>
+     <p>O voo recria o local da <strong>foto real de satélite</strong>. Use o zoom na foto para procurar uma faixa reta, estreita e de largura constante. Se vir uma pista, marque o local.</p>
      <p class="nota">Os dois primeiros recortes são de treino. Depois, seus votos nas possíveis pistas ajudam a formar o consenso.</p>
     </div>
     <div class="amostra">
@@ -99,15 +99,22 @@
 <div id="goal">
  <small id="count">PREPARANDO</small><b id="task">Carregando mapa…</b>
  <div id="progress"></div>
- <button id="photos" hidden disabled>Dar veredito <span id="photoCount">0</span></button>
- <span id="unlocked" role="status" hidden></span>
+ <button id="previous" hidden></button>
 </div>
 <div id="dial"><span id="degree">N</span><canvas id="tape" width="540" height="76"></canvas></div>
 <div id="nav" class="row"><select id="region" aria-label="Cenário de voo"><option value="rio">Tapajós</option><option value="area">Floresta</option></select><button id="warp" title="Tempo de voo">1×</button><button id="sound" aria-label="Ligar ou desligar som">Som</button><button id="help" aria-label="Instruções">?</button><button id="pause" aria-label="Pausar">Ⅱ</button></div>
 <div id="mapBox" class="panel"><canvas id="map" width="360" height="360"></canvas><small id="mapInfo">VOO SIMULADO</small></div>
 <div id="pin" hidden><span></span><i></i></div><div class="panel" id="notice" hidden></div>
 <div class="row panel" id="stats"><div><small>Altura</small><b id="alt">—</b></div><div><small>Velocidade</small><b id="speed">—</b></div><div><small>Reserva</small><b id="fuel">—</b></div><div><small>XP</small><b id="xp">0</b></div></div>
-<div id="main"><div id="guide" aria-live="polite"></div><button id="action" class="primary" disabled>Preparando voo…</button></div>
+<div id="main">
+ <button id="action" class="primary" disabled>Preparando voo…</button>
+ <div id="guide" aria-live="polite"></div>
+ <button id="photos" hidden disabled>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m3 18 4-4 3 3 6-7 6 7"/></svg>
+  <span><small id="photoLabel" aria-live="polite"></small>Dar veredito</span>
+  <span id="photoCount">0</span>
+ </button>
+</div>
 <div id="touch"><div class="row"><button data-key="ArrowLeft" aria-label="Virar à esquerda">←</button><button data-key="ArrowRight" aria-label="Virar à direita">→</button></div><div class="row"><button data-key="ArrowUp" aria-label="Subir">↑</button><button data-key="ArrowDown" aria-label="Descer">↓</button></div></div>
 <div id="tools" class="row"><button id="cam">Câmera</button><button id="auto">Rota</button><button id="restart">Reiniciar voo</button></div>
 </div>
@@ -118,13 +125,13 @@
 <dialog id="instructions" class="sheet" aria-labelledby="how">
   <button id="close" aria-label="Fechar">×</button><small>PATRULHA DE PISTAS</small><h2 id="how">Como jogar</h2>
   <ol><li><b>Inicie o voo.</b> O piloto automático segue a rota. Para pilotar, use as setas. O botão Rota liga o piloto automático de novo.</li>
-  <li><b>Sobrevoe o círculo amarelo.</b> Ele fica verde e libera uma área para análise. Continue voando e acumule áreas. Quando quiser, toque em <b>Dar veredito</b> para pausar e revisar as fotos.</li>
+  <li><b>Sobrevoe o círculo amarelo.</b> Quando ficar verde, toque em <b>Dar veredito</b> embaixo do avião. A foto é da área que você acabou de sobrevoar. Se seguir voando, as fotos pendentes continuam disponíveis no canto superior esquerdo.</li>
   <li><b>Procure uma pista de pouso.</b> Amplie a foto, veja o infravermelho ou compare com 2023. Responda É pista, Não é pista ou Não sei. Se encontrar uma pista, indique onde ela está.</li></ol>
-  <p>As áreas do voo são simuladas. Cada uma libera uma imagem real de um local da Amazônia. Baseie seu voto na foto do satélite.</p>
+  <p>Cada círculo recria o local do recorte Sentinel-2 correspondente. A rota encurta as distâncias entre os locais. A vegetação e a água são simuladas. Baseie seu voto na foto original.</p>
   <p id="shortcut">Setas ou WASD pilotam. C troca a câmera, R alterna a rota, F acelera o tempo e P pausa o voo.</p>
   <div class="row"><button id="sobre">Rever introdução</button><button id="replay">Rever tutorial</button><a href="painel.html" target="_blank" rel="noopener">Painel de consenso</a></div>
   <details><summary>Fontes do cenário</summary>Imagens Copernicus Sentinel-2 via Earth Search. Relevo ampliado com Copernicus DEM GLO-30 © DLR e.V. 2010–2014 e © Airbus Defence and Space GmbH 2014–2018, fornecido sob licença da União Europeia e ESA. Vegetação e reflexos simulados. <a href="voo/THREE-LICENSE.txt">Three.js</a></details>
 </dialog>
 <iframe id="analysis" title="Análise do recorte de satélite" hidden></iframe>
 <noscript>Ative o JavaScript para iniciar a patrulha.</noscript>
-<script src="voo/game.js?v=areas-2"></script></body></html>
+<script src="voo/game.js?v=setores-1"></script></body></html>

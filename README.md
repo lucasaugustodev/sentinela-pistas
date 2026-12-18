@@ -6,6 +6,8 @@ Jogo de ciência cidadã: o jogador olha recortes Sentinel-2 da Amazônia e diz 
 
 A abertura apresenta a proposta da patrulha. **Começar missão** mostra como os votos ajudam na revisão e permite experimentar as camadas de uma imagem de treino. **Já sei jogar** leva direto ao avião. Se já houver uma partida salva, escolha **Continuar voo**.
 
+No celular, gire a tela para ter uma visão mais ampla do voo. Também dá para decolar na vertical e girar a tela durante a partida sem perder a rota ou a foto selecionada.
+
 O primeiro voo tem um guia de três passos. O menu **?** permite rever a introdução ou o tutorial. As setas permitem pilotar e **Rota** retoma o piloto automático. Sobrevoe um círculo amarelo no cenário ou no minimapa. O círculo fica verde e libera uma área para revisão. O avião continua voando.
 
 Ao entrar no círculo, toque em **Dar veredito** na parte inferior da tela. O número da área no botão corresponde ao local sobrevoado. O contador mostra quantas áreas aguardam revisão. Você pode voar por vários setores e responder fora de ordem. O atalho no canto superior esquerdo abre outra foto pendente. Sair sem votar mantém a área disponível.

@@ -29,12 +29,34 @@ body[data-signal=idle] #sky:active{cursor:grabbing}
 #pin:active{transform:translate(-50%,-100%)}
 #pin.inside span{background:#89ffc7}
 #pin.inside i,#pin.inside:after{display:none}
-#tutorial{
+#tutorial,#rotateHint{
  position:fixed;z-index:3;top:92px;left:50%;transform:translateX(-50%);
  width:min(372px,calc(100vw - 32px));padding:14px 18px 16px;border-radius:19px;
  background:linear-gradient(112deg,#073d32fa,#062f28f7);box-shadow:0 8px 28px #0020153b;
  border:1px solid #edfff242;pointer-events:none
 }
+#rotateHint{
+ display:grid;grid-template-columns:66px 1fr;align-items:center;gap:14px;
+ top:max(21dvh,calc(180px + env(safe-area-inset-top)));padding:15px 16px;
+ width:min(364px,calc(100vw - 28px));border-color:#9ddbc566
+}
+#rotateHint svg{width:100%;color:var(--gold)}
+#turnTitle{font:800 22px/1.1 Bricolage,system-ui,sans-serif;letter-spacing:-.4px}
+#rotateHint p{font:14px/1.3 Plex,system-ui,sans-serif;color:#f4f6de;margin:5px 0 8px}
+#stayPortrait{font:600 14px/1.2 Plex,system-ui,sans-serif;padding:9px 12px;min-height:40px;border-radius:12px;color:#aff7d9;background:#ffffff0d;border-color:#98edc864}
+#stayPortrait:hover{background:#126d54}
+@media(prefers-reduced-motion:no-preference){
+ #rotateHint svg g{transform-origin:36px 44px;animation:turnDevice 2.3s ease-in-out 2}
+ @keyframes turnDevice{0%,14%{transform:translateY(4px) rotate(-90deg) scale(.85)}58%,100%{transform:rotate(0)}}
+}
+@media(max-height:735px){
+ #rotateHint{top:calc(158px + env(safe-area-inset-top));grid-template-columns:51px 1fr;gap:11px;padding:11px 14px}
+ #turnTitle{font-size:19px}
+ #rotateHint p{font-size:13px;margin:4px 0 6px}
+ #stayPortrait{font-size:13px;padding:7px 10px;min-height:36px}
+}
+@media(max-height:635px){#rotateHint{top:calc(112px + env(safe-area-inset-top))}}
+@media(orientation:landscape){#rotateHint{display:none}}
 #tutorial .row{gap:9px;margin-bottom:8px}
 #tutorial strong{font-size:20px;line-height:1.13;letter-spacing:-.4px}
 #tutorial p{color:#f4f6de;margin:5px 0 0;font-size:15px;line-height:1.35}
@@ -198,3 +220,53 @@ body[data-signal=idle] #sky:active{cursor:grabbing}
 }
 .radar #sky{width:100%;height:100%;object-fit:cover;background:#043d35}
 .radar #mapBox{display:none}
+
+/* Keep the flight controls clear of the camera cutout and home indicator. */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:600px){
+ body{
+  --left:max(10px,env(safe-area-inset-left));
+  --right:max(10px,env(safe-area-inset-right));
+  --bottom:max(12px,calc(env(safe-area-inset-bottom) + 4px))
+ }
+ #brand,#goal,#stats,#tutorial.unlocked{left:var(--left)}
+ #nav,#mapBox,#tools{right:var(--right)}
+ #touch{left:var(--left);right:var(--right);bottom:calc(var(--bottom) + 62px)}
+ #stats,#tools{bottom:var(--bottom)}
+ #main{bottom:calc(var(--bottom) + 3px)}
+ #tools button{min-height:40px}
+ #brand div{display:none}
+ #nav button{min-height:38px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:600px) and (max-width:890px){
+ body:has(#tutorial:not([hidden]):not(.unlocked)) #nav select{display:none}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:600px) and (max-width:800px){
+ #stats div:nth-child(2){display:none}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:600px) and (max-width:675px){
+ #stats div:first-child{display:none}
+ #tools button{padding-inline:5px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:370px){
+ #mapBox{top:60px}
+ #mapBox small{display:none}
+ #map{width:clamp(46px,calc(100dvh - 221px),76px);height:auto}
+ #goal{top:65px;padding:0;border:0}
+ #goal #count,#goal #progress{display:none}
+ #previous{margin-top:0;min-height:38px}
+ #tutorial.unlocked{top:109px}
+ body:has(#previous[hidden]) #tutorial.unlocked{top:70px}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ #brand,#nav{top:calc(12px + env(safe-area-inset-top))}
+ #goal,#dial,#mapBox,#tutorial{margin-top:env(safe-area-inset-top)}
+ #tools,#main,#touch,#stats{margin-bottom:env(safe-area-inset-bottom)}
+ #stats{bottom:11px}
+}
+@media(pointer:coarse) and (orientation:portrait) and (min-height:736px){
+ #main{bottom:156px}
+ #touch{bottom:85px}
+}
+@media(pointer:coarse) and (orientation:portrait) and (min-width:471px){
+ #tools{bottom:86px}
+}

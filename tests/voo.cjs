@@ -61,6 +61,7 @@ const read = (page, key) => page.evaluate(k => JSON.parse(localStorage.getItem(k
 
 async function testFlight(browser, origin, mobile) {
   const viewport = mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }
+  const landscape = { width: 844, height: 390 }
   const context = await browser.newContext({
     viewport, hasTouch: mobile, isMobile: mobile, serviceWorkers: 'block', locale: 'pt-BR'
   })
@@ -78,6 +79,14 @@ async function testFlight(browser, origin, mobile) {
     const gone = id => page.locator(id).waitFor({ state: 'hidden' })
     const status = () => page.getAttribute('body', 'data-signal')
     const autopilot = () => page.getAttribute('#auto', 'aria-pressed')
+    async function rotate(size) {
+      await page.setViewportSize(size)
+      await page.waitForFunction(({ width, height }) => innerWidth === width && innerHeight === height, size)
+      // Espere o navegador atualizar o layout e a câmera depois do giro.
+      if (size.width > size.height) await gone('#rotateHint')
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+      assert.ok(await page.isHidden('#rotateHint'), 'A dica reapareceu depois de girar o celular')
+    }
     async function photoCount() {
       const value = (await page.textContent('#photoCount')).trim()
       assert.match(value, /^\d+$/, 'O contador precisa exibir a quantidade de fotos')
@@ -102,13 +111,15 @@ async function testFlight(browser, origin, mobile) {
         }).map(el => el.id || el.dataset.key)
         return { rect: rect.toJSON(), overlaps }
       })
-      const message = 'Dar veredito em ' + viewport.width + 'px ' + JSON.stringify(rect)
-      assert.ok(rect.top + rect.height / 2 >= viewport.height * .65, 'Botão muito alto ' + message)
-      assert.ok(rect.left >= 0 && rect.top >= 0 && rect.right <= viewport.width &&
-        rect.bottom <= viewport.height, 'Botão fora da tela ' + message)
+      const { width, height } = page.viewportSize()
+      const message = 'Dar veredito em ' + width + 'px ' + JSON.stringify(rect)
+      assert.ok(rect.top + rect.height / 2 >= height * .65, 'Botão muito alto ' + message)
+      assert.ok(rect.left >= 0 && rect.top >= 0 && rect.right <= width &&
+        rect.bottom <= height, 'Botão fora da tela ' + message)
       assert.deepEqual(overlaps, [], 'Controles sobrepostos a ' + message + ' ' + overlaps.join(', '))
     }
     async function stillOnGround() {
+      assert.ok(await page.isHidden('#rotateHint'), 'A dica de rotação apareceu na abertura')
       assert.ok(await page.isHidden('#tutorial'), 'O guia apareceu por cima da abertura')
       assert.ok(await page.isHidden('#analysis'))
       assert.ok(!['flying', 'ready', 'paused'].includes(await status()), 'Atalho de voo ativo durante a abertura')
@@ -153,6 +164,7 @@ async function testFlight(browser, origin, mobile) {
       await page.waitForSelector('#action:enabled', { timeout: 25000 })
       assert.equal(await page.getAttribute('body', 'data-signal'), 'idle', 'O voo começou sem comando')
       assert.equal(await page.locator('body.radar').count(), 0, 'O teste exige o voo 3D')
+      if (!mobile) assert.ok(await page.isHidden('#rotateHint'), 'A dica de rotação apareceu no computador')
       await checkVerdictButton()
     }
     async function waitForPhotos(minimum) {
@@ -242,6 +254,12 @@ async function testFlight(browser, origin, mobile) {
     }, veteran)
     await page.goto(origin + '/web/')
     await enterGame(mobile ? 'skip' : 'briefing')
+    if (mobile) {
+      await page.waitForSelector('#rotateHint')
+      await press('#stayPortrait')
+      await gone('#rotateHint')
+      assert.equal(await status(), 'idle')
+    }
     await page.waitForSelector('#tutorial')
     assert.equal(await page.innerText('#stepNo'), '1')
     await press('#skipTutor')
@@ -249,6 +267,12 @@ async function testFlight(browser, origin, mobile) {
     assert.equal(await page.evaluate(k => localStorage.getItem(k), guide), '1')
     await page.reload()
     await enterGame('skip')
+    if (mobile) {
+      await page.waitForSelector('#rotateHint')
+      await rotate(landscape)
+      await rotate(viewport)
+      assert.equal(await status(), 'idle')
+    }
     assert.ok(await page.isHidden('#tutorial'))
     assert.equal(Number(await page.innerText('#xp')), 0)
     if (mobile) {
@@ -257,7 +281,23 @@ async function testFlight(browser, origin, mobile) {
       await page.waitForSelector('#tutorial')
     }
     await fly(mobile)
-    if (!mobile) {
+    if (mobile) {
+      await press('#warp')
+      assert.match(await page.innerText('#warp'), /1×/)
+      const before = await autopilot()
+      assert.equal(await photoCount(), 1)
+      const tile = await page.getAttribute('#photos', 'data-tile')
+      assert.equal(tile, 'p00')
+      for (const size of [landscape, viewport]) {
+        await rotate(size)
+        assert.equal(await status(), 'flying')
+        assert.equal(await autopilot(), before)
+        assert.equal(await photoCount(), 1)
+        assert.equal(await page.getAttribute('#photos', 'data-tile'), tile)
+        assert.ok(await page.isHidden('#analysis'))
+        await checkVerdictButton()
+      }
+    } else {
       // O marcador pode estar desabilitado. Não deve existir outra forma de abrir a análise por ele.
       await page.locator('#pin').evaluate(pin => pin.click())
       assert.ok(await page.isHidden('#analysis'))
@@ -304,6 +344,12 @@ async function testFlight(browser, origin, mobile) {
       assert.ok(await page.isHidden('#tutorial'))
       assert.equal(Number(await page.innerText('#xp')), trained.xp)
       assert.equal((await read(page, progress)).i, 1)
+      // O aviso recomenda a posição horizontal sem impedir a decolagem em retrato.
+      await page.waitForSelector('#rotateHint')
+      await press('#action')
+      await gone('#rotateHint')
+      assert.equal(await status(), 'flying')
+      console.log('dica de orientação, voo em retrato e rotação durante o voo OK')
     } else {
       // Restaure um salvo anterior com p00 na fila. Sobrevoe e avalie n03 antes de p00.
       await loadQueue(1)

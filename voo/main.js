@@ -11,8 +11,17 @@ const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.3,45000)
 let clearBelow,dirty=true
 function resize(){
  dirty=true
- camera.aspect=innerWidth/innerHeight; camera.fov=camera.aspect<1?68:56
- camera.updateProjectionMatrix();renderer?.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer?.setSize(innerWidth,innerHeight)
+ // Let CSS size the canvas. A fixed landscape width left on the element
+ // can expand the mobile viewport when the device returns to portrait.
+ const {clientWidth:w,clientHeight:h}=document.documentElement
+ if(!w||!h)return
+ camera.aspect=w/h; camera.fov=camera.aspect<1?68:56
+ camera.updateProjectionMatrix()
+ if(renderer){
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(w,h,false)
+ }else{
+  $('sky').width=w;$('sky').height=h
+ }
  measureControls()
 }
 function measureControls(){
@@ -61,6 +70,8 @@ const regions={
 }
 const loader=new T.TextureLoader(),keys=new Set(),focus=new V(),frame=$('analysis')
 const tutorialKey='patrulha-guia-voo-v1',range=415
+const portrait=matchMedia('(pointer:coarse) and (orientation:portrait)')
+let orientationChosen=false
 let mode='rio',region,ground,heights,flight,loaded=false,ready=false,loading=0,visuals,failed=false
 let mission=null,guide=true,reviewing=false,returnToFlight=false,resumeReview=false
 let started=false,run=false,auto=true,cam=0,warp=1,trip=0
@@ -151,9 +162,27 @@ function reset(){
  route();updateUI();view(1);notice('')
 }
 function label(el,text){if(el.textContent!==text)el.textContent=text}
+// Offer wider framing once on entry. Rotating never starts or resets a flight.
+function acceptOrientation(){
+ orientationChosen=true
+ $('rotateHint').hidden=true
+}
+portrait.addEventListener('change',()=>{
+ if(!portrait.matches&&$('abertura').hidden){
+  acceptOrientation()
+  tutorial()
+ }
+})
+$('stayPortrait').onclick=()=>{
+ acceptOrientation()
+ tutorial()
+ $('action').focus({preventScroll:true})
+}
 function tutorial(){
  const box=$('tutorial'),stage=trip?2:started?1:0
- box.hidden=!guide||!ready||!hasTarget()||blocked()||(started&&!run)
+ const hint=$('rotateHint')
+ hint.hidden=orientationChosen||!portrait.matches||started||!ready||!mission.id||blocked()
+ box.hidden=!hint.hidden||!guide||!ready||!hasTarget()||blocked()||(started&&!run)
  if(box.hidden)return
  box.classList.toggle('unlocked',stage===2)
  const verb=matchMedia('(pointer:coarse)').matches?'Toque':'Clique'
@@ -209,6 +238,7 @@ function updateUI(){
 }
 function start(){
  if(!ready||blocked()||!mission.id)return
+ acceptOrientation()
  if(fuel<=0)reset()
  if(sound)enableAudio()
  started=run=true;updateUI()
@@ -428,6 +458,7 @@ function hud(){
 // The review sheet owns tile order, saved progress, votes and XP.
 function review(index){
  if(!ready||blocked()||(mission.id&&!mission.open.includes(index)))return
+ acceptOrientation()
  resumeReview=run
  dismiss();keys.clear();pause();reviewing=true
  $('hud').inert=true
@@ -477,6 +508,7 @@ $('help').onclick=help
 $('close').onclick=()=>$('instructions').close()
 $('instructions').onclose=()=>{if(returnToFlight)start();returnToFlight=false}
 $('replay').onclick=()=>{
+ acceptOrientation()
  returnToFlight=false;guide=true
  $('instructions').close();reset()
 }
@@ -501,6 +533,7 @@ $('sound').onclick=()=>{
 const opening=createOpening({
  toggleSound:()=>$('sound').click(),
  enter(){
+  if(!portrait.matches)acceptOrientation()
   resize()
   if(ready){updateUI();view(1);hud()}
   $('action').focus({preventScroll:true})
@@ -509,7 +542,7 @@ const opening=createOpening({
 $('sobre').onclick=()=>{
  returnToFlight=false
  $('instructions').close()
- $('tutorial').hidden=true
+ $('tutorial').hidden=$('rotateHint').hidden=true
  opening.sync(mission,started)
  opening.home()
 }
@@ -562,7 +595,6 @@ function loop(now){
 if(!gl){
  document.body.classList.add('radar')
  $('cam').hidden=true
- $('sky').width=innerWidth;$('sky').height=innerHeight
 }
 canvas.addEventListener('webglcontextlost',()=>error('A exibição 3D foi interrompida.'))
 frame.src='analise.html?v=setores-1'+(location.search?'&'+location.search.slice(1):'')

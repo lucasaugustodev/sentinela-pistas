@@ -3,7 +3,7 @@
 <meta name="description" content="Sobrevoe o Tapajós e investigue fotos reais de satélite para ajudar a identificar possíveis pistas de pouso na Amazônia.">
 <link rel="icon" href="art/voo.svg">
 <link rel="stylesheet" href="voo/piloto.css">
-<link rel="stylesheet" href="voo/guia.css?v=setores-1">
+<link rel="stylesheet" href="voo/guia.css?v=horizontal-1">
 <link rel="stylesheet" href="abertura.css">
 </head>
 <body>
@@ -118,6 +118,22 @@
 <div id="touch"><div class="row"><button data-key="ArrowLeft" aria-label="Virar à esquerda">←</button><button data-key="ArrowRight" aria-label="Virar à direita">→</button></div><div class="row"><button data-key="ArrowUp" aria-label="Subir">↑</button><button data-key="ArrowDown" aria-label="Descer">↓</button></div></div>
 <div id="tools" class="row"><button id="cam">Câmera</button><button id="auto">Rota</button><button id="restart">Reiniciar voo</button></div>
 </div>
+<aside id="rotateHint" hidden aria-labelledby="turnTitle">
+ <svg viewBox="0 0 72 72" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M14 24A26 26 0 0 1 58 18l-1-9m1 9-10-1" stroke="currentColor" stroke-width="3"/>
+  <g>
+   <rect x="8" y="27" width="56" height="34" rx="7" stroke="currentColor" stroke-width="3"/>
+   <path d="M14 40v8" stroke="currentColor" stroke-width="3"/>
+   <path d="M21 55l9-10 5 4 8-9 13 15Z" fill="#78e2b9"/>
+   <circle cx="51" cy="36" r="3.5" fill="#fff4d4"/>
+  </g>
+ </svg>
+ <div>
+  <strong id="turnTitle">Vire o celular</strong>
+  <p>Na horizontal, você vê mais da floresta e tem mais espaço para pilotar.</p>
+  <button id="stayPortrait">Prefiro jogar na vertical</button>
+ </div>
+</aside>
 <aside id="tutorial" hidden aria-label="Guia do primeiro voo">
   <div class="row"><span id="stepNo"></span><small id="stepLabel"></small><button id="skipTutor">Pular guia</button></div>
   <strong id="tipTitle"></strong><p id="tipBody"></p>
@@ -134,4 +150,4 @@
 </dialog>
 <iframe id="analysis" title="Análise do recorte de satélite" hidden></iframe>
 <noscript>Ative o JavaScript para iniciar a patrulha.</noscript>
-<script src="voo/game.js?v=setores-1"></script></body></html>
+<script src="voo/game.js?v=horizontal-1"></script></body></html>

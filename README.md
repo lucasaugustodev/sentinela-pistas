@@ -2,7 +2,9 @@
 
 Jogo de ciência cidadã: o jogador olha recortes Sentinel-2 da Amazônia e diz se há uma pista de pouso. Um modelo de detecção faz a varredura e aponta candidatas; o jogador filtra os alarmes falsos. Pistas confirmadas longe do cadastro da ANAC são suspeitas de clandestinas.
 
-**[Jogar no GitHub Pages](https://lucasaugustodev.github.io/sentinela-pistas/)**
+**[Jogar em patrulhadepistas.com](https://patrulhadepistas.com/)**
+
+Nas áreas ainda não mapeadas, todo voto importa. O [painel de consenso](https://patrulhadepistas.com/web/painel.html) reúne as análises e as coordenadas de possíveis pistas para que a equipe possa encaminhá-las aos órgãos responsáveis para verificação.
 
 A abertura apresenta a proposta da patrulha. **Começar missão** mostra como os votos ajudam na revisão e permite experimentar as camadas de uma imagem de treino. **Já sei jogar** leva direto ao avião. Se já houver uma partida salva, escolha **Continuar voo**.
 
@@ -12,7 +14,7 @@ O primeiro voo tem um guia de três passos. O menu **?** permite rever a introdu
 
 Ao entrar no círculo, toque em **Dar veredito** na parte inferior da tela. O número da área no botão corresponde ao local sobrevoado. O contador mostra quantas áreas aguardam revisão. Você pode voar por vários setores e responder fora de ordem. O atalho no canto superior esquerdo abre outra foto pendente. Sair sem votar mantém a área disponível.
 
-Cada setor usa a imagem Sentinel-2 da própria análise e o relevo relativo do Copernicus DEM no mesmo local. O centro de 1,28 km de lado mantém a escala de 10 m por pixel e a orientação do recorte. A simulação aproxima os setores e usa as margens dos recortes para fazer a transição para os cenários do Tapajós. A vegetação, os reflexos e a altura aparente são efeitos visuais. A identificação, as coordenadas e os votos sempre se referem à imagem original. Os dois treinos ficam no navegador. Nas seis missões seguintes, o jogo tenta enviar as análises à API do painel.
+Cada setor usa a imagem Sentinel-2 da própria análise e o relevo relativo do Copernicus DEM no mesmo local. O centro de 1,28 km de lado mantém a escala de 10 m por pixel e a orientação do recorte. A simulação aproxima os setores e usa as margens dos recortes para fazer a transição para os cenários do Tapajós. A vegetação, os reflexos e a altura aparente são efeitos visuais. A identificação, as coordenadas e os votos sempre se referem à imagem original. Depois dos dois treinos, o jogo envia as análises das seis missões à API do painel. Se a conexão falhar, os votos entram na fila de reenvio.
 
 Cada navegador começa a versão de voo do zero. O progresso novo fica em `patrulha-voo-v1` e o guia em `patrulha-guia-voo-v1`. O jogador e a fila de votos pendentes continuam disponíveis. Reiniciar o voo só reposiciona o avião. Para zerar a partida, use o Diário durante uma análise.
 

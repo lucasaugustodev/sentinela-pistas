@@ -25,32 +25,34 @@ const audio = { ctx:null, beep(f,d=.08,type='sine',g=.05){ if(!state.sound) retu
 const sfx = { ok(){audio.beep(660,.09); setTimeout(()=>audio.beep(990,.12),80);}, bad(){audio.beep(180,.18,'square',.04);}, skip(){audio.beep(400,.06,'triangle');}, badge(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>audio.beep(f,.15),i*90));}, cand(){audio.beep(520,.08,'triangle');}, sweep(){audio.beep(1200,.05,'sine',.02); setTimeout(()=>audio.beep(900,.05,'sine',.02),120);}, tick(){audio.beep(1500,.03,'square',.02);} };
 
 /* ---------- servidor: jogador, fila de votos, ranking ---------- */
-const net = { player:null, outbox:[], busy:false, ok:null };
+const net = { player:null, outbox:[], busy:false };
 function loadNet(){ try{ net.player=JSON.parse(localStorage.getItem('patrulha-player')||'null'); net.outbox=JSON.parse(localStorage.getItem('patrulha-outbox')||'[]'); }catch(e){} }
 function saveNet(){ try{ localStorage.setItem('patrulha-player', JSON.stringify(net.player)); localStorage.setItem('patrulha-outbox', JSON.stringify(net.outbox)); }catch(e){} }
 function uuid(){ return (crypto.randomUUID ? crypto.randomUUID() : 'p-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)); }
 async function api(path, body){ const r = await fetch(API+path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
 async function registerPlayer(codename){
   if(!net.player) net.player={id:uuid(), codename:codename||'Patrulheiro', synced:false}; else net.player.codename=codename||net.player.codename;
-  saveNet(); try{ const r=await api('/v1/players',{id:net.player.id, codename:net.player.codename}); net.player.id=r.id; net.player.synced=true; saveNet(); setSync(true); }catch(e){ setSync(false, e); }
+  saveNet();
+  try{
+    const r=await api('/v1/players',{id:net.player.id, codename:net.player.codename});
+    net.player.id=r.id; net.player.synced=true; saveNet();
+  }catch{ /* O envio de votos também tenta cadastrar o jogador. */ }
 }
 function queueVote(t, v, aim, elapsed){ if(!net.player) net.player={id:uuid(), codename:'Patrulheiro', synced:false}; net.outbox.push({player_id:net.player.id, tile_id:t.id, vote:v, aim:aim?[+aim.fx.toFixed(3),+aim.fy.toFixed(3)]:null, elapsed_ms:Math.round(elapsed||0)}); saveNet(); flushVotes(); }
 async function flushVotes(){
   if(net.busy || !net.outbox.length) return; net.busy=true;
   try{ if(net.player && !net.player.synced) await api('/v1/players',{id:net.player.id, codename:net.player.codename}).then(()=>{ net.player.synced=true; saveNet(); });
     while(net.outbox.length){ await api('/v1/votes', net.outbox[0]); net.outbox.shift(); saveNet(); }
-    setSync(true); }
-  catch(e){ setSync(false, e); }
+  }catch{ /* Os votos pendentes permanecem na fila para a próxima tentativa. */ }
   finally{ net.busy=false; }
 }
-function setSync(ok, err){ receipt(); net.ok=ok; const el=$('sync'); if(!el) return; el.className='sync'+(ok?'':' err'); el.textContent = ok ? `online · ${net.player?net.player.codename:'anônimo'} · ${net.outbox.length} na fila` : `servidor fora do ar (${err&&err.message||'?'}) · ${net.outbox.length} voto(s) guardados pra reenviar`; }
 async function loadRank(){
   const el=$('rank-list'); try{ const r=await api('/v1/leaderboard?limit=20'+(net.player?'&player_id='+encodeURIComponent(net.player.id):''));
     const rows=r.top.map(p=>`<div class="rrow ${p.me?'me':''}"><span class="n">${p.rank}</span><b>${esc(p.codename)}</b><span class="n">${p.precision===null?'—':Math.round(p.precision*100)+'%'}</span><span class="pts">${p.points}</span></div>`);
     if(r.me && r.me.rank>20) rows.push(`<div class="rrow me"><span class="n">${r.me.rank}</span><b>${esc(r.me.codename)}</b><span class="n">${r.me.precision===null?'—':Math.round(r.me.precision*100)+'%'}</span><span class="pts">${r.me.points}</span></div>`);
     el.innerHTML = rows.join('') || '<div class="fine">ninguém votou ainda. Seja o primeiro.</div>';
-    el.dataset.summary = `${r.players} patrulheiro${r.players===1?'':'s'}, ${r.votes} votos`; setSync(true); return r; }
-  catch(e){ el.innerHTML='<div class="fine">ranking indisponível agora.</div>'; setSync(false, e); return null; }
+    el.dataset.summary = `${r.players} patrulheiro${r.players===1?'':'s'}, ${r.votes} votos`; return r; }
+  catch{ el.innerHTML='<div class="fine">ranking indisponível agora.</div>'; return null; }
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -240,7 +242,7 @@ function showTile(){
  const mission=missionOf(state.selected);
  $('m-title').textContent='Área '+String(state.selected+1).padStart(2,'0');
  $('m-prog').textContent=mission<0?'Treino':'Missão '+(mission+1);
- $('m-sector').textContent=mission<0?'Treino sem envio de votos':'Meta de '+missionGoal(mission).goal+' acertos';
+ $('m-sector').textContent=mission<0?'Treino '+(state.selected+1)+' de 2':'Meta de '+missionGoal(mission).goal+' acertos';
  $('ov-position').textContent=t.lat.toFixed(4)+'°, '+t.lon.toFixed(4)+'°';
  const img=$('img-after');
  img.onload=()=>{
@@ -336,11 +338,6 @@ function target(e){
   $('mark-me').style.left=(fx*100)+'%'; $('mark-me').style.top=(fy*100)+'%'; $('mark-me').classList.add('show');
   resolve({fx,fy});
 }
-function receipt(){
- if(!active||state.phase!=='reveal')return;
- const pending=net.outbox.some(item=>item.tile_id===cur().id);
- $('receipt').textContent=missionOf(state.selected)<0?'Este treino fica só no navegador.':pending?'Voto na fila de envio.':'Voto recebido pelo servidor.';
-}
 function resolve(aim){
  if(!canAct()||state.answered||!state.pendingVote||!['vote','target'].includes(state.phase))return;
  state.phase='reveal';state.answered=true;
@@ -353,8 +350,12 @@ function resolve(aim){
     sfx.cand();
 
   $('outcome').textContent='Candidata em análise';
-  $('r-title').textContent=v==='skip'?'Tudo bem ter dúvida.':'Resposta registrada';
-  $('fb-text').textContent='Ainda não há uma resposta confirmada para esta imagem. Ela não altera sua sequência de acertos.';
+  $('r-title').textContent=v==='skip'?'Tudo bem ter dúvida.':'Todo voto importa';
+  $('fb-text').textContent={
+    skip:'Esta área ainda está em análise. Escolher “Não sei” preserva sua sequência de acertos.',
+    yes:'Comparamos sua análise com as demais para reunir as coordenadas de possíveis pistas e encaminhá-las aos órgãos responsáveis.',
+    no:'Seu voto ajuda a filtrar alarmes falsos antes de encaminharmos as coordenadas de possíveis pistas aos órgãos responsáveis.'
+  }[v];
   } else {
     const truth=t.truth==='pista'; const correct = v==='skip'?null:((v==='yes')===truth); const modelRight=(t.model_says==='pista')===truth;
     if(correct===true){ state.streak++; gains.push(['acerto',10]); const sb=Math.min(state.streak-1,5)*2; if(sb) gains.push([`sequência ×${state.streak}`,sb]); if(state.elapsed<SPEED_MS) gains.push(['rápido (<8 s)',3]); if(!modelRight){ gains.push(['corrigiu o radar',10]); if(truth) state.pontoCego=true; }
@@ -387,7 +388,6 @@ function resolve(aim){
  $('b-more').textContent='Próxima área · '+remaining+' na fila';
  $('reveal').hidden=false;
  $('r-title').focus({preventScroll:true});
- receipt();
  if(rankFor(state.xp).name!==prevRank){toast('▲','Promovido a '+rankFor(state.xp).name,'');sfx.badge();}
  renderStreak();checkBadges();renderPips();renderLog();updateStats();drawMap();save();
 }
@@ -499,7 +499,7 @@ function reset(hard){
  save();updateXP();renderBadges();
 }
 $('t-reset').onclick=()=>{
- if(confirm('Zerar o progresso deste voo? O jogador e os votos já enviados serão mantidos.')){
+ if(confirm('Zerar o progresso deste voo? Seu perfil e suas contribuições serão mantidos.')){
   reset(true);
   returnToFlight();
  }

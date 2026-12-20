@@ -146,6 +146,7 @@ async function testFlight(browser, origin, mobile) {
       await page.waitForSelector('#s-intro')
       await stillOnGround()
       assert.match(await page.innerText('#s-intro'), /pista/i)
+      assert.match(await page.innerText('#s-intro'), /áreas ainda não mapeadas, todo voto importa/i)
       if (path === 'briefing') {
         // As setas não pilotam por baixo da abertura. Enter só ativa o botão focado.
         await page.keyboard.press('ArrowLeft')
@@ -159,6 +160,7 @@ async function testFlight(browser, origin, mobile) {
         await press('#b-brief-next')
         const second = await page.innerText('#s-brief')
         assert.notEqual(second, first)
+        assert.match(second, /coordenadas.*órgãos responsáveis/i)
         await stillOnGround()
         await press('#b-brief-back')
         assert.equal(await page.innerText('#s-brief'), first)
@@ -357,6 +359,7 @@ async function testFlight(browser, origin, mobile) {
     await openPhoto('p00', /Área\s+01\b/i)
     await press('#b-yes', frame)
     await press('#b-skip-aim', frame)
+    assert.doesNotMatch(await frame.locator('body').textContent(), /navegador|voto na fila|voto recebido/i)
     await returnToFlight(mobile ? 'flying' : 'idle')
     const trained = await read(page, progress)
     assert.equal(trained.i, 1)
@@ -441,6 +444,7 @@ async function testFlight(browser, origin, mobile) {
       await pauseManualFlight()
       await openPhoto('n16')
       await press('#b-no', frame)
+      assert.doesNotMatch(await frame.locator('#reveal').innerText(), /fila de envio|voto recebido/i)
       await returnToFlight('paused')
       const saved = await read(page, progress)
       assert.equal(saved.i, 3)
@@ -463,6 +467,21 @@ async function testFlight(browser, origin, mobile) {
       await page.waitForFunction(k => JSON.parse(localStorage.getItem(k))?.length === 0, outbox)
       assert.deepEqual(api.sent, queue)
       console.log('progresso do voo, XP, fila offline e reenvio ao servidor simulado OK')
+
+      // Primeira área sem gabarito. O resultado mostra o impacto da análise.
+      const candidate = { ...veteran, i: 5, received: 6 }
+      await page.evaluate(({ progress, candidate }) => localStorage.setItem(progress, JSON.stringify(candidate)), { progress, candidate })
+      await page.reload()
+      await enterGame('resume')
+      await openPhoto('g056')
+      await press('#b-no', frame)
+      await frame.locator('#reveal').waitFor()
+      assert.equal(await frame.locator('#r-title').innerText(), 'Todo voto importa')
+      assert.match(await frame.locator('#fb-text').innerText(), /órgãos responsáveis/i)
+      await page.waitForFunction(k => JSON.parse(localStorage.getItem(k))?.length === 0, outbox)
+      assert.equal(api.sent.at(-1).tile_id, 'g056')
+      assert.doesNotMatch(await frame.locator('#reveal').innerText(), /fila de envio|voto recebido/i)
+      console.log('impacto da análise em área sem gabarito e envio em segundo plano OK')
     }
     assert.deepEqual(errors, [])
   } finally {

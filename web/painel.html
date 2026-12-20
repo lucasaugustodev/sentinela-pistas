@@ -42,9 +42,10 @@ input{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--lin
   <a href="./"><img class="mini" src="art/marca-07c.png" alt="Patrulha de Pistas"></a>
   <div class="eyebrow">Painel público</div>
   <h1>Consenso das candidatas a pista de pouso</h1>
-  <p>Cada linha é uma janela de 1,28 km onde o radar (rede neural sobre Sentinel-2) disparou e não existe pista conhecida num raio de 1 km. Os jogadores votam; o voto é ponderado pela precisão de cada um nos recortes de controle. Uma candidata vira <b class="pista_provavel">pista provável</b> com 3 ou mais votos e 70% ou mais do peso dizendo "pista". Isso é triagem para verificação, não prova de ilegalidade.</p>
+  <p><strong>Nas áreas ainda não mapeadas, todo voto importa.</strong> Reunimos as análises da patrulha e as coordenadas de possíveis pistas para encaminhar os casos aos órgãos responsáveis. A imagem sozinha não comprova atividade ilegal.</p>
+  <p>Em cada área, o radar analisou o quadrado central de 1,28 km de lado da imagem Sentinel-2 e sinalizou uma possível pista sem registro conhecido num raio de 1 km. Para entrar como <b class="pista_provavel">pista provável</b>, são necessários pelo menos 3 votos de sim ou não, com 70% ou mais do peso a favor. A precisão de cada jogador nas imagens com resposta conhecida define o peso do voto.</p>
   <div class="tools">
-    <a class="btn" id="csv" href="#" download>Baixar CSV para o órgão</a>
+    <a class="btn" id="csv" href="#" download>Baixar coordenadas e votos (CSV)</a>
     <a class="btn ghost" href="./">Voltar ao jogo</a>
     <span class="fine">API: <input id="api" placeholder="https://.../pistas-api"> <button class="btn ghost" id="go">usar</button></span>
   </div>

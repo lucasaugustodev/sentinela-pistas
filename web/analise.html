@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Análise de satélite · Patrulha de Pistas</title>
 <link rel="stylesheet" href="analise.css">
-<script defer src="analise.js?v=setores-1"></script>
+<script defer src="analise.js?v=votos-1"></script>
 </head>
 <body>
 <main id="s-game" class="screen sheet" aria-labelledby="question">
@@ -51,7 +51,6 @@
  <p id="fb-text"></p>
  <div class="gains" id="fb-gains"></div>
  <div id="fb-model"></div>
- <p class="fine" id="receipt" role="status"></p>
  <button class="primary" id="b-next">Voltar ao voo</button>
  <button id="b-more" hidden>Próxima área</button>
 </section>
@@ -81,8 +80,7 @@
     <div class="tab" id="tab-conquistas"><div class="badges" id="badges"></div></div>
     <div class="tab" id="tab-ranking">
       <div class="rank-list" id="rank-list"><div class="fine">carregando…</div></div>
-      <div class="sync" id="sync">—</div>
- <p class="fine">Os pontos do ranking são calculados no servidor. O XP e as conquistas ficam neste navegador. Consulte o <a id="consensus" href="painel.html" target="_blank" rel="noopener">painel de consenso</a>.</p>
+ <p class="fine">Nas áreas ainda não mapeadas, todo voto importa. Acompanhe os resultados da patrulha no <a id="consensus" href="painel.html" target="_blank" rel="noopener">painel de consenso</a>.</p>
        <button class="btn ghost sm" id="b-codename" style="margin-top:8px">Trocar codinome</button>
     </div>
  <div class="details"><button id="t-sound" aria-pressed="true">Som</button><button id="t-reset">Zerar progresso</button></div>
@@ -103,7 +101,7 @@
 </section>
 <dialog id="modal-name" class="sheet report">
  <h2>Como quer aparecer no ranking?</h2>
- <p>Os treinos ficam neste navegador. Nas missões, o jogo tenta enviar seus votos para o consenso. Seu codinome fica público.</p>
+ <p>Depois dos dois treinos, seus votos ajudam a identificar possíveis pistas. Reunimos as coordenadas para encaminhá-las aos órgãos responsáveis. Seu codinome fica público no ranking.</p>
  <form id="name-form">
   <input id="codename" aria-label="Codinome" maxlength="24" placeholder="Gavião do Tapajós" autocomplete="off">
   <button type="submit" class="primary" id="b-name-ok">Confirmar</button>
